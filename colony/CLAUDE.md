@@ -168,3 +168,19 @@ copies the chase field code; control schemes are described in
   fit both people and figurines, plus 4 artifact forms per material type.
 - The playthrough log records ENCOUNTER and ENCOUNTER RESULT lines, and
   settlements in range with their kind.
+
+## iPhone app and Swipe steps (v18)
+
+- The lab is also an iOS app: projects/colony (Expo, @earkandy/colony,
+  com.musicmyxtress.colony). `npm run bundle-game` there inlines this folder
+  into the app as one HTML string run in a web view, so the lab and the app
+  stay one game. Re-bundle after every lab change that should reach the app.
+- Inside the app (window.ReactNativeWebView exists) a fifth control mode
+  appears: Swipe steps, the default there. The app shows a native swipe pad
+  (VoiceOver direct touch) under the game while walking the field: swipe up
+  = step forward, down = step back, left/right = turn 30 degrees (the same
+  moves as Steps and buttons). The page posts {type:'pad', on} (syncPad) and
+  the app calls window.__swipe(direction). The pad hides during encounters.
+- In the app, Share playthrough log hands the text to the app's share sheet.
+- Blake's design (chase CLAUDE.md, "fifth mode for the native app"); the web
+  attempt via hold-and-drag felt the same as Hold and drag and was removed.

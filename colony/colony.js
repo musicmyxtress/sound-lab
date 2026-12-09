@@ -602,15 +602,29 @@ $('startOver').addEventListener('click', () => {
 });
 
 // ---------- settings ----------
-const S = { x: 0, y: 0, h: 0, running: false, mode: 'hold' };
+// Inside the iPhone app (v18) the page runs in a web view, and the app adds
+// a fifth control mode, Swipe steps: a native swipe pad with VoiceOver direct
+// touch (up/down step, left/right turn). The page tells the app when to show
+// the pad; the app calls window.__swipe for each swipe.
+const IN_APP = !!window.ReactNativeWebView;
+const toApp = msg => { if (IN_APP) window.ReactNativeWebView.postMessage(JSON.stringify(msg)); };
+if (IN_APP) {
+  const lab = el('label', {}); const r = el('input', { type: 'radio', name: 'mode', value: 'swipe' });
+  lab.append(r, ' Swipe steps'); $('modes').append(lab);
+}
+const S = { x: 0, y: 0, h: 0, running: false, mode: IN_APP ? 'swipe' : 'hold' };
 window.__field = S;
-try { S.mode = localStorage.getItem('chase:mode') || 'hold'; } catch {}
+try { S.mode = localStorage.getItem('chase:mode') || S.mode; } catch {}
 let hold = null;
 function setMode(m) {
   S.mode = m; hold = null;
   try { localStorage.setItem('chase:mode', m); } catch {}
   for (const e of document.querySelectorAll('[data-modes]')) e.hidden = !e.dataset.modes.split(' ').includes(m);
+  syncPad();
 }
+// Show the app's swipe pad only while walking the field in Swipe steps mode.
+// (S.running is checked first: ENC doesn't exist yet at start-up.)
+function syncPad() { toApp({ type: 'pad', on: !!(S.running && S.mode === 'swipe' && !ENC) }); }
 for (const r of document.querySelectorAll('input[name=mode]')) {
   r.checked = r.value === S.mode;
   r.addEventListener('change', () => r.checked && setMode(r.value));
@@ -619,7 +633,7 @@ setMode(S.mode);
 
 // The field's own Controls button: switch schemes without leaving the field.
 // It stays in place while the other controls change, so focus stays on it.
-const MODE_NAMES = { tilt: 'Tilt', hold: 'Hold and drag', compass: 'Compass', steps: 'Steps and buttons' };
+const MODE_NAMES = { tilt: 'Tilt', hold: 'Hold and drag', compass: 'Compass', steps: 'Steps and buttons', ...(IN_APP ? { swipe: 'Swipe steps' } : {}) };
 const MODE_ORDER = Object.keys(MODE_NAMES);
 const modeLabel = () => { $('fieldMode').textContent = `Controls: ${MODE_NAMES[S.mode]}. Double tap to change.`; };
 modeLabel();
@@ -667,6 +681,7 @@ let lastSnap = '';
 async function shareLog() {
   const head = `Colony lab log, version ${document.querySelector('#menu h1').textContent.replace(/\D+/, '')}, ${new Date().toString()}\nControls: ${S.mode}. Reach arm level ${G.upgrades.reach || 0}. Richness ${richLevel}.\nDirections: degrees left or right of straight ahead.\n\n`;
   const text = head + LOG.join('\n');
+  if (IN_APP) return toApp({ type: 'share', text }); // the app opens the iOS share sheet
   const file = new File([text], 'colony-log.txt', { type: 'text/plain' });
   try {
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Colony lab log' });
@@ -761,6 +776,7 @@ async function enterField() {
   logLine(`ENTER FIELD on ${c.planet.name}, controls ${S.mode}, reach arm ${G.upgrades.reach || 0}, richness ${richLevel}`);
   chunkCache.clear(); civCache.clear(); ENC = null; civIgnore = null; $('encounter').hidden = true;
   recenter();
+  syncPad();
   stream();
   // Not awaited: the sounds must not wait on the screen-awake request.
   navigator.wakeLock?.request('screen').then(w => { wake = w; }, () => {});
@@ -770,6 +786,7 @@ async function enterField() {
 function stopField() {
   if (S.running) logLine('LEAVE FIELD');
   S.running = false; hold = null;
+  syncPad();
   const c = cur();
   if (c?.field) { c.field.x = S.x; c.field.y = S.y; c.field.h = S.h; save(); } // come back where you left
   for (const A of active.values()) A.out.disconnect();
@@ -837,6 +854,7 @@ let ENC = null, civIgnore = null;
 function openEncounter(civ) {
   const c = cur();
   ENC = civ; hold = null;
+  syncPad(); // the swipe pad goes while the encounter panel is open
   let text, yes = null, no = 'Continue';
   if (civ.kind === 'friendly') {
     text = `An alien settlement. Out comes ${civ.who}. They chirp and hum and point at your mech's hold: they would like ${amountText(c, civ.want, civ.wantN)}, and offer ${amountText(c, civ.give, civ.giveN)} in return. You have ${c.stock[civ.want]} ${matName(c, civ.want).name}.`;
@@ -894,6 +912,7 @@ function encounterYes() {
 function closeEncounter() {
   if (!ENC) return;
   civIgnore = ENC.key; ENC = null;                       // don't reopen until you walk away
+  syncPad();
   $('fieldMode').focus();
   setTimeout(() => { $('encounter').hidden = true; }, 600);
 }
@@ -1033,6 +1052,12 @@ $('stepFwd').addEventListener('click', () => S.running && doStep(1));
 $('stepBack').addEventListener('click', () => S.running && doStep(-1));
 $('turnL').addEventListener('click', () => S.running && doTurn(-1));
 $('turnR').addEventListener('click', () => S.running && doTurn(1));
+// The app's swipe pad (Swipe steps): the same moves as the step buttons.
+window.__swipe = dir => {
+  if (!S.running || S.mode !== 'swipe') return;
+  if (dir === 'forward') doStep(1); else if (dir === 'back') doStep(-1);
+  else if (dir === 'left') doTurn(-1); else if (dir === 'right') doTurn(1);
+};
 
 function frame(now) {
   if (!S.running) return;

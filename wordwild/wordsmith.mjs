@@ -83,13 +83,16 @@ export class Game {
       (!q.initial||w.startsWith(q.initial)) &&
       this.available.get(w)?.some(m=>m.type===q.type && m.from===q.from)
   }
-  challenge(skip=''){
-    let best=-1,choice
+  challenge(previous){
+    let best=-Infinity,choice
     for(const [w,moves] of this.available){
-      if(w===skip&&this.available.size>1)continue
+      if(w===previous?.answer&&this.available.size>1)continue
       const tags=this.lex.tags.get(w)||[]
       for(const {type,from} of moves){
-        const score=Math.random()*5+(tags.length?3:0)+(type==='mutation'?0:3)-(w.endsWith('s')?1:0)
+        const repeated=previous&&previous.type===type&&previous.from===from&&
+          previous.length===w.length&&previous.tag===(tags.at(-1)||'')&&
+          previous.initial===(tags.length?'':w[0])
+        const score=(repeated?-20:0)+Math.random()*5+(tags.length?3:0)+(type==='mutation'?0:3)-(w.endsWith('s')?1:0)
         if(score>best){
           best=score
           choice={answer:w,type,from,length:w.length,tag:tags.at(-1)||'',initial:tags.length?'':w[0]}

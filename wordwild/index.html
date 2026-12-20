@@ -23,17 +23,16 @@
 <div class="row"><input id="guess" type="text" autocorrect="off" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="45" enterkeyhint="go" aria-describedby="rules"><button>Discover</button></div>
 </form>
 <p id="status" role="status" aria-atomic="true"></p>
-<button type="button" id="sounds" aria-pressed="true">Move sounds</button>
-<section class="quest"><h2>Field challenge</h2><p id="clue"></p>
+<section class="quest"><h2>Field challenge</h2><p id="tally"></p><p id="clue"></p>
 <div class="row"><button id="hint">Hint</button><button id="skip">New challenge</button></div>
 <p id="hintText"></p></section>
+<button type="button" id="sounds" aria-pressed="true">Move sounds</button>
 <details><summary id="bag">Inventory</summary>
 <label for="search">Filter your words</label>
 <input type="search" id="search" autocomplete="off">
 <p id="results"></p><ul id="list"></ul><button id="more">Show more</button></details>
 <details><summary id="counts">Collections</summary><p>Collect three words in a category to earn its badge. A word can count in several categories. Some alternate meanings and plurals won’t count.</p><div id="groups"></div></details>
 <details><summary>Abilities and rules</summary>
-<p id="tally"></p>
 <p>Submit any word that connects to any word you own. Each new discovery stays in your inventory. A challenge is optional. Solving one adds to your world’s challenge count.</p>
 <ul><li>From the start, add, remove or replace one letter. Keep the others in order.</li>
 <li>At 6 words, rearrange all the letters of any word to make an anagram.</li>
@@ -46,4 +45,4 @@
 <button id="create">Start a new world</button>
 </section></div>
 <footer><a href="../">Sound lab</a> · <a href="./licenses.txt">Dictionary credits and licenses</a><p id="offline"></p></footer>
-</main><script type="module" src="./game.mjs?v=2"></script></body></html>
+</main><script type="module" src="./game.mjs?v=3"></script></body></html>

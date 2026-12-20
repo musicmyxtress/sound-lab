@@ -1,5 +1,5 @@
-import {playCue} from './feedback.mjs'
-import {Lexicon,Game,starters} from './wordsmith.mjs'
+import {playCue} from './feedback.mjs?v=3'
+import {Lexicon,Game,starters} from './wordsmith.mjs?v=3'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -56,7 +56,7 @@ function render(){
   say('lastLabel',n===1?'Starting word':'Latest discovery')
   say('last',data.words.at(-1))
   say('stats',n+(n===1?' word':' words')+' · '+game.available.size+(game.available.size===1?' undiscovered combination':' undiscovered combinations'))
-  say('tally','Field challenges solved in this world: '+data.solved)
+  say('tally','Challenges completed: '+data.solved)
   say('rules',n<6?'Add, remove or replace one letter in any word you own. Anagrams unlock at 6 words.':
     n<12?'Change one letter, add or remove one, or rearrange a word. Crafting unlocks at 12 words.':
     'Change, add or remove a letter, rearrange a word, or join two words you own.')
@@ -94,14 +94,18 @@ $('entry').onsubmit=e=>{
   const solved=data.q&&game.matches(w,data.q)
   const result=game.play(w)
   if(result.error){rejectMove(result.error);return}
-  if(audioOn())playCue(true)
+  const credited=solved&&(!data.q.revealed||w!==data.q.answer)
+  if(audioOn())playCue(true,credited,result.unlock)
   data.words.push(w)
-  const move=result.moves.at(-1)
+  const move=solved?data.q:result.moves.at(-1)
   let msg=w+' by '+move.type+' from '+move.from+'. '
   if(solved){
-    if(!data.q.revealed){data.solved++;msg+='Challenge solved! '}
+    if(credited){
+      data.solved++
+      msg='Challenge '+data.solved+' complete! '+msg
+    }
     else msg+='Revealed word added. '
-    data.q=game.challenge()
+    data.q=game.challenge(data.q)
   }
   if(result.unlock)msg+=result.unlock==='anagram'?'Anagrams unlocked! ':'Compound crafting unlocked! '
   for(const c of result.tags){
@@ -109,7 +113,7 @@ $('entry').onsubmit=e=>{
     if(count<=3)msg+=c+(count===3?' badge earned! ':', '+count+' of 3. ')
   }
   render()
-  say('status',msg+(solved?'Next challenge. '+$('clue').textContent:''))
+  say('status',msg+(solved&&data.q?'Next challenge. '+$('clue').textContent:''))
 }
 $('hint').onclick=()=>{
   const q=data.q
@@ -119,7 +123,7 @@ $('hint').onclick=()=>{
   say('status',q.revealed?'Answer revealed. Enter '+q.answer+' to collect it without challenge credit.':$('hintText').textContent)
 }
 $('skip').onclick=()=>{
-  data.q=game.challenge(data.q.answer)
+  data.q=game.challenge(data.q)
   challenge();persist();say('status',$('clue').textContent)
 }
 $('search').oninput=()=>{page=40;inventory()}

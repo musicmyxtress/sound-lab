@@ -5,7 +5,14 @@ const push = (map,k,v) => {
   map.get(k).push(v)
 }
 export const starters = 'horse heel bark shoe barn stone light star sail bear coat moon seed wind bell rain book leaf song sand fire boat lake hand cake wave rose snow line road'.split(' ')
-export const abilities = {mutation:1, anagram:6, compound:12}
+export const edits=['substitution','addition','deletion']
+export function editType(from,to){
+  return edits[from.length===to.length?0:from.length<to.length?1:2]
+}
+function* inside(w){
+  for(let i=0;i<w.length-1;i++)
+    for(let j=i+2;j<=w.length&&j-i<=w.length-2;j++)yield w.slice(i,j)
+}
 export class Lexicon {
   constructor({words,groups}) {
     this.words=new Set(words.split(' '))
@@ -25,6 +32,15 @@ export class Lexicon {
       }
     }
   }
+  embeddings(w){
+    if(w.length<4)return []
+    if(!this.longer){
+      this.longer=new Map()
+      for(const target of this.words)for(const piece of new Set(inside(target)))
+        if(piece.length>=4&&this.words.has(piece))push(this.longer,piece,target)
+    }
+    return this.longer.get(w)||[]
+  }
   mutations(w) {
     const found=new Set()
     const check=x=>{if(x!==w&&this.words.has(x))found.add(x)}
@@ -40,7 +56,8 @@ export class Lexicon {
   }
 }
 export class Game {
-  constructor(lex,list){
+  constructor(lex,list,skills=[]){
+    this.skills=new Set(skills)
     this.lex=lex
     this.owned=new Set(list)
     this.available=new Map()
@@ -48,16 +65,20 @@ export class Game {
     for(const w of this.owned)this.expand(w)
   }
   expand(w){
-    this.addMoves(w,'mutation')
-    if(this.owned.size>=6)this.addMoves(w,'anagram')
-    if(this.owned.size>=12)this.addMoves(w,'compound')
+    for(const type of this.skills)this.addMoves(w,type)
     for(const tag of this.lex.tags.get(w)||[])push(this.collections,tag,w)
   }
   addMoves(w,type){
     const offer=(target,from)=>{
       if(!this.owned.has(target))push(this.available,target,{type,from})
     }
-    if(type==='mutation')for(const x of this.lex.mutations(w))offer(x,w)
+    if(edits.includes(type))for(const x of this.lex.mutations(w)){
+      if(editType(w,x)===type)offer(x,w)
+    }
+    if(type==='extraction')for(const x of new Set(inside(w))){
+      if(this.lex.words.has(x))offer(x,w)
+    }
+    if(type==='embedding')for(const x of this.lex.embeddings(w))offer(x,w)
     if(type==='anagram')for(const x of this.lex.grams.get(key(w))||[])offer(x,w)
     if(type==='compound')for(const [a,b] of this.lex.pairs.get(w)||[]){
       if(this.owned.has(a)&&this.owned.has(b)){
@@ -74,9 +95,11 @@ export class Game {
     this.available.delete(w)
     this.owned.add(w)
     this.expand(w)
-    const unlock=Object.keys(abilities).find(t=>abilities[t]===this.owned.size)
-    if(unlock)for(const x of this.owned)if(x!==w)this.addMoves(x,unlock)
-    return {moves,unlock,tags:this.lex.tags.get(w)||[]}
+    return {moves,tags:this.lex.tags.get(w)||[]}
+  }
+  learn(type){
+    this.skills.add(type)
+    for(const w of this.owned)this.addMoves(w,type)
   }
   matches(w,q){
     return w.length===q.length && (!q.tag||this.lex.tags.get(w)?.includes(q.tag)) &&
@@ -92,7 +115,7 @@ export class Game {
         const repeated=previous&&previous.type===type&&previous.from===from&&
           previous.length===w.length&&previous.tag===(tags.at(-1)||'')&&
           previous.initial===(tags.length?'':w[0])
-        const score=(repeated?-20:0)+Math.random()*5+(tags.length?3:0)+(type==='mutation'?0:3)-(w.endsWith('s')?1:0)
+        const score=(repeated?-20:0)+Math.random()*5+(tags.length?3:0)+(edits.includes(type)?0:3)-(w.endsWith('s')?1:0)
         if(score>best){
           best=score
           choice={answer:w,type,from,length:w.length,tag:tags.at(-1)||'',initial:tags.length?'':w[0]}

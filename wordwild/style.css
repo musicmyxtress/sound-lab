@@ -38,3 +38,16 @@ summary{padding:.85rem 0 .4rem}
 footer{padding-top:1.25rem}
 @media(max-width:430px){svg{width:110px;opacity:.38}.play{padding:1rem}.row{gap:.4rem}button{padding:.6rem}}
 #sounds{margin:.4rem 0}#sounds[aria-pressed=true]{background:#dcebdc;border:2px solid #175545}#sounds[aria-pressed=true]::before{content:"✓ "}
+#balance{color:#f7d884;font-weight:750;font-size:1.2rem;margin-top:.4rem}
+#active{background:#dae9d8;border-left:5px solid #205947;padding:.8rem;margin:1rem 0;font-weight:650}
+details section{padding:.8rem .2rem;border-top:1px solid #ccd5c8}
+h3{font-size:1.05rem;margin:0 0 .4rem}
+progress{width:100%;height:1.15rem;accent-color:#175545}
+#offers{padding-left:2rem}
+#offers li{margin:.5rem 0}
+#offers button{width:100%;text-align:left}
+button:disabled{cursor:default;background:#e7e9e0;color:#545e55}
+dialog{width:min(92%,26rem);border:none;border-radius:1rem;background:#f5f3e9;color:inherit}
+dialog::backdrop{background:#0c281db0}
+dialog button:last-child,#wares button:enabled{background:#175545;color:white}
+dialog .row{flex-wrap:wrap}

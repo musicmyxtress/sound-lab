@@ -1,14 +1,16 @@
-import {playCue} from './feedback.mjs?v=3'
-import {Lexicon,Game,starters} from './wordsmith.mjs?v=3'
+import {open as openGame,shop,format,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=4'
+import {panels,deadline} from './panels.mjs?v=4'
+import {playCue} from './feedback.mjs?v=4'
+import {Lexicon,starters} from './wordsmith.mjs?v=4'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
-let lex,game,data,worlds={},page=40
+let lex,game,data,worlds={},page=40,life,pending
 function persist(){
   try{
     localStorage.setItem(prefix+data.id,JSON.stringify(data))
     localStorage.setItem('wordwild:active',data.id)
-    say('save','Saved automatically in this browser. Starting a new world keeps this one.')
+    if(!$('save').textContent)say('save','Saved automatically in this browser. Starting a new world keeps this one.')
   }catch{say('save','Storage unavailable or full. This session may be lost when you close the page.')}
   $('world').replaceChildren(...Object.values(worlds).map((d,i)=>new Option(
     (i+1)+'. '+d.words[0]+' · '+d.words.length+(d.words.length===1?' word':' words'),d.id,false,d===data)))
@@ -21,8 +23,8 @@ function start(){
 }
 function openWorld(d){
   data=d
-  game=new Game(lex,d.words)
-  if(!d.q||!game.matches(d.q.answer,d.q))d.q=game.challenge()
+  game=openGame(d,lex)
+  life=lifetime(Object.values(worlds))
   $('search').value=$('guess').value=''
   page=40
   render()
@@ -43,7 +45,8 @@ function challenge(){
   const q=data.q
   $('hint').disabled=$('skip').disabled=!q
   if(!q){say('clue','All available moves found.');say('hintText','');return}
-  const rule={mutation:'Change, add or remove one letter in ',anagram:'Rearrange ',compound:'Join '}[q.type]
+  const rule={substitution:'Replace one letter in ',addition:'Add one letter to ',deletion:'Remove one letter from ',
+    extraction:'Extract consecutive letters from ',embedding:'Embed ',anagram:'Rearrange ',compound:'Join '}[q.type]
   say('clue',rule+q.from+' to make a '+q.length+'-letter word'+
     (q.tag?' in the '+q.tag+' collection.':' starting with '+q.initial.toUpperCase()+'.'))
   const n=q.hints||0
@@ -57,9 +60,8 @@ function render(){
   say('last',data.words.at(-1))
   say('stats',n+(n===1?' word':' words')+' · '+game.available.size+(game.available.size===1?' undiscovered combination':' undiscovered combinations'))
   say('tally','Challenges completed: '+data.solved)
-  say('rules',n<6?'Add, remove or replace one letter in any word you own. Anagrams unlock at 6 words.':
-    n<12?'Change one letter, add or remove one, or rearrange a word. Crafting unlocks at 12 words.':
-    'Change, add or remove a letter, rearrange a word, or join two words you own.')
+  say('rules',data.skills.length===1?'Replace one letter in any word you own.':'Use any word you own. '+data.skills.map(id=>shop[id][0]).join(', ')+'.')
+  panels(data,life,{request,purchase})
   say('bag','Inventory ('+n+')')
   const badges=[...game.collections.values()].filter(a=>a.length>=3).length
   say('counts','Collections ('+badges+' of '+lex.categories.length+' badges)')
@@ -91,29 +93,50 @@ $('entry').onsubmit=e=>{
   $('guess').value=''
   if(document.activeElement!==$('guess'))$('guess').focus()
   if(!/^[a-z]{2,}$/.test(w)){rejectMove('Enter at least two letters, without spaces.');return}
-  const solved=data.q&&game.matches(w,data.q)
-  const result=game.play(w)
+  const result=discover(data,game,w)
   if(result.error){rejectMove(result.error);return}
-  const credited=solved&&(!data.q.revealed||w!==data.q.answer)
-  if(audioOn())playCue(true,credited,result.unlock)
-  data.words.push(w)
-  const move=solved?data.q:result.moves.at(-1)
-  let msg=w+' by '+move.type+' from '+move.from+'. '
-  if(solved){
-    if(credited){
-      data.solved++
-      msg='Challenge '+data.solved+' complete! '+msg
-    }
-    else msg+='Revealed word added. '
-    data.q=game.challenge(data.q)
-  }
-  if(result.unlock)msg+=result.unlock==='anagram'?'Anagrams unlocked! ':'Compound crafting unlocked! '
-  for(const c of result.tags){
+  const {credited,solved,move,gain,earned,outcome,stake,tags}=result
+  const previous=life
+  life=lifetime(Object.values(worlds))
+  const global=life.earned.filter(name=>!previous.earned.includes(name)&&!earned.includes(name))
+  if(audioOn())playCue(true,credited,false,outcome,earned.length+global.length>0)
+  let msg=w+' by '+move.type+' from '+move.from+'. '+gain+' ink. '
+  if(credited)msg='Challenge '+data.solved+' complete! '+msg
+  else if(solved)msg+='Revealed word added. '
+  if(outcome==='win')msg='Quest won! Balance doubled to '+format(data.ink)+' ink. '+msg
+  if(outcome==='loss')msg='Quest lost. Lost '+format(stake)+' ink. Balance zero. '+msg
+  if(data.active)msg+=deadline(data.board.find(q=>q.target===data.active))+'. '
+  for(const c of tags){
     const count=game.collections.get(c).length
     if(count<=3)msg+=c+(count===3?' badge earned! ':', '+count+' of 3. ')
   }
+  if(earned.length)msg+='Achievement unlocked! '+earned.join(', ')+'. '
+  if(global.length)msg+='Lifetime achievement unlocked! '+global.join(', ')+'. '
   render()
   say('status',msg+(solved&&data.q?'Next challenge. '+$('clue').textContent:''))
+}
+function request(q){
+  pending=q
+  const dialog=$('confirmQuest')
+  dialog.returnValue='cancel'
+  say('prompt','Accept '+deadline(q)+'?')
+  say('risk','You have '+format(data.ink)+' ink. Your entire balance, including new earnings, will double on success or drop to zero on failure. No purchases during the quest.')
+  dialog.showModal()
+}
+$('confirmQuest').onclose=()=>{
+  if($('confirmQuest').returnValue!=='accept'||!pending||!accept(data,pending.target))return
+  render()
+  $('guess').focus()
+  say('status','Quest accepted. '+deadline(pending)+'. '+format(data.ink)+' ink at risk.')
+}
+function purchase(id){
+  const count=game.available.size
+  if(!buy(data,game,id))return
+  life=lifetime(Object.values(worlds))
+  render()
+  if(audioOn())playCue(true,false,true)
+  $('guess').focus()
+  say('status',shop[id][0]+' unlocked! '+(game.available.size-count)+' new combinations. '+format(data.ink)+' ink left.')
 }
 $('hint').onclick=()=>{
   const q=data.q
@@ -140,6 +163,7 @@ async function init(){
     for(const key of Object.keys(localStorage).sort()){
       if(key.startsWith(prefix)){
         const d=JSON.parse(localStorage.getItem(key))
+        migrate(d,lex)
         worlds[d.id]=d
       }
     }

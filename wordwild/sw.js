@@ -1,8 +1,8 @@
-const name='wordwild-shell-v8'
+const name='wordwild-shell-v9'
 self.addEventListener('install',event=>event.waitUntil(
-  caches.open(name).then(cache=>cache.addAll(['./','./index.html','./style.css?v=8','./panels.mjs?v=8','./economy.mjs?v=8','./wordsmith.mjs?v=8','./game.mjs?v=8','./feedback.mjs?v=8','./lexicon.bin','./licenses.txt'].map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())
+  caches.open(name).then(cache=>cache.addAll(['./','./index.html','./style.css?v=9','./panels.mjs?v=9','./economy.mjs?v=9','./wordsmith.mjs?v=9','./game.mjs?v=9','./feedback.mjs?v=9','./lexicon.bin','./licenses.txt'].map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())
 ))
-self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.delete('wordwild-shell-v7')])))
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.delete('wordwild-shell-v8')])))
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url)
   if(!url.href.startsWith(self.registration.scope)||event.request.method!=='GET')return

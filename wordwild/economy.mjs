@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=8'
+import {Game,editType} from './wordsmith.mjs?v=9'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -51,6 +51,7 @@ export function migrate(d,lex){
   const seen=new Set()
   for(const w of d.words){record(d,w,seen);seen.add(w)}
   const badges=legacy?countBadges(new Game(lex,d.words)):0
+  // Preserve the original credit for pre-shop saves. New payouts start at solved + 1.
   d.ink=String(d.words.slice(1).reduce((n,w)=>n+w.length,0)+5*d.solved+15*badges)
   if(d.q?.type==='mutation')d.q.type=editType(d.q.from,d.q.answer)
   award(d)
@@ -170,7 +171,8 @@ export function discover(d,game,w){
   if(credited)d.solved++
   if(solved)d.q=game.challenge(d.q)
   const badges=result.tags.filter(c=>game.collections.get(c).length===3)
-  const gain=w.length+(credited?5:0)+15*badges.length
+  const bonus=credited?d.solved:0
+  const gain=w.length+bonus+15*badges.length
   d.ink=String(BigInt(d.ink)+BigInt(gain))
   const earned=award(d)
   let outcome=''
@@ -194,5 +196,5 @@ export function discover(d,game,w){
   }
   earned.push(...award(d))
   rotate(d,game)
-  return {credited,solved,move,gain,earned,outcome,stake,tags:result.tags}
+  return {credited,solved,move,gain,bonus,earned,outcome,stake,tags:result.tags}
 }

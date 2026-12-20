@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#133f36">
+<title>Wordwild · Sound lab</title>
+<link rel="stylesheet" href="./style.css">
+</head><body><main>
+<header><h1>Wordwild</h1><a href="#worlds">My worlds</a></header>
+<div id="loading" role="status">Opening the dictionary…</div>
+<div id="game" hidden>
+<section class="play">
+<svg aria-hidden="true" viewBox="0 0 160 154" width="160" height="154"><g fill="none" stroke="#92c69c" stroke-width="2">
+<path d="M156 163Q101 100 75 16M126 119Q112 92 146 36M107 93Q82 67 30 73M95 65Q88 35 105 8"/>
+<g fill="#38725b"><path d="M110 100Q59 101 29 72Q82 58 110 100M120 109Q115 58 150 30Q160 77 120 109M91 57Q62 46 67 4Q90 12 91 57M137 137Q100 147 69 118Q98 103 137 137"/></g>
+<g fill="#eccf77" stroke="none"><circle cx="106" cy="10" r="6"/><circle cx="57" cy="48" r="4"/><circle cx="16" cy="67" r="3"/></g></g></svg>
+<h2 id="lastLabel">Starting word</h2>
+<div id="last"></div>
+<div id="stats"></div>
+</section>
+<form id="entry">
+<label for="guess">Discover a word</label>
+<p id="rules"></p>
+<div class="row"><input id="guess" type="text" autocorrect="off" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="45" enterkeyhint="go" aria-describedby="rules" required><button>Discover</button></div>
+</form>
+<p id="status" role="status" aria-atomic="true"></p>
+<section class="quest"><h2>Field challenge</h2><p id="clue"></p>
+<div class="row"><button id="hint">Hint</button><button id="skip">New challenge</button></div>
+<p id="hintText"></p></section>
+<details><summary id="bag">Inventory</summary>
+<label for="search">Filter your words</label>
+<input type="search" id="search" autocomplete="off">
+<p id="results"></p><ul id="list"></ul><button id="more">Show more</button></details>
+<details><summary id="counts">Collections</summary><p>Collect three words in a category to earn its badge. A word can count in several categories. Some alternate meanings and plurals won’t count.</p><div id="groups"></div></details>
+<details><summary>Abilities and rules</summary>
+<p>Submit any word that connects to any word you own. Each new discovery stays in your inventory. A challenge is optional. Solving one adds to your world’s challenge count.</p>
+<ul><li>From the start, add, remove or replace one letter. Keep the others in order.</li>
+<li>At 6 words, rearrange all the letters of any word to make an anagram.</li>
+<li>At 12 words, join two words in either order. Enter the result without spaces. You can use the same ingredient twice. Any join in the dictionary counts.</li></ul>
+<p>Use at least two letters. The dictionary uses US spelling and excludes proper names, punctuation and spaces.</p></details>
+<section id="worlds"><h2>My worlds</h2>
+<p id="save" role="status"></p>
+<label for="world">Saved worlds</label>
+<div class="row"><select id="world"></select><button id="resume">Open</button></div>
+<button id="create">Start a new world</button>
+</section></div>
+<footer><a href="../">Sound lab</a> · <a href="./licenses.txt">Dictionary credits and licenses</a><p id="offline"></p></footer>
+</main><script type="module" src="./game.mjs"></script></body></html>

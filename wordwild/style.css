@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+body{margin:0;color:#163d34;background:#f5f3e9;font:1.05rem/1.48 system-ui,sans-serif}
+main{max-width:42rem;margin:auto;padding:0 1rem 2rem}
+header,.row{display:flex;align-items:center;gap:.6rem}
+header{justify-content:space-between;padding:1.3rem 0}
+h1,#last{font: bold 2.15rem Georgia,serif;letter-spacing:-.035em;margin:0}
+h2,label,summary{font-size:1.1rem;font-weight:700;margin:0}
+a{color:#205947;text-underline-offset:.22em}
+.play{position:relative;isolation:isolate;overflow:hidden;background:#133f36;color:#fffcf2;padding:1.25rem 1.4rem;border-radius:1.3rem}
+svg{position:absolute;right:0;bottom:0;z-index:-1;opacity:.65}
+.play h2,.quest h2{font-size:.82rem;letter-spacing:.12em;text-transform:uppercase}
+.play h2{color:#f7d884}
+#last{font-size:clamp(2.25rem,9vw,3.5rem);margin:.2rem 0 .45rem;overflow-wrap:anywhere}
+#stats,#last{text-shadow:0 1px 5px #133f36}
+#stats{font-size:.98rem}
+form,#worlds{margin-top:1.3rem}
+p{margin:.4rem 0 .8rem}
+p:empty{margin:0}
+#rules,#save,footer{font-size:.96rem;color:#445b51}
+button,input,select{font:inherit;min-width:0;min-height:48px;padding:.65rem .8rem;border:1px solid #688579;border-radius:.7rem;background:#fffef9;color:inherit}
+input,select{width:100%}
+button,summary{cursor:pointer;font-weight:650}
+button{font-size:1rem}
+form button,#create{background:#175545;color:white;border-color:#175545}
+button:hover{filter:brightness(.93)}
+:focus-visible{outline:3px solid #a54113;outline-offset:3px}
+#status{font-weight:600;overflow-wrap:anywhere}
+.quest{background:#f6e8bd;padding:1.1rem;border-radius:1rem;margin:1rem 0}
+.quest h2{color:#765013}
+.quest button{border-color:#907c4f;background:#fff9e9}
+#hintText:not(:empty){margin:.8rem 0 0}
+details{border-bottom:1px solid #b6c6b8;padding-bottom:.6rem}
+summary{padding:.85rem 0 .4rem}
+#list{list-style:none;padding:0}
+#list li{padding:.45rem 0}
+#groups p{overflow-wrap:anywhere}
+#create,footer{margin-top:1rem}
+footer{padding-top:1.25rem}
+@media(max-width:430px){svg{width:110px;opacity:.38}.play{padding:1rem}.row{gap:.4rem}button{padding:.6rem}}

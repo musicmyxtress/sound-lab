@@ -1,7 +1,7 @@
-import {open as openGame,shop,format,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=13'
-import {panels,deadline} from './panels.mjs?v=13'
-import {playCue,setVolume} from './feedback.mjs?v=13'
-import {Lexicon,starters} from './wordsmith.mjs?v=13'
+import {open as openGame,shop,goals,format,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=14'
+import {panels,deadline} from './panels.mjs?v=14'
+import {playCue,setVolume} from './feedback.mjs?v=14'
+import {Lexicon,starters} from './wordsmith.mjs?v=14'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -38,6 +38,30 @@ function loadTips(){
     if(d.skills.length>1)tips.add('purchase')
     if(d.active||d.wins||d.losses)tips.add('quests')
   }
+}
+// A move can unlock multiple goals and the same goal in both scopes.
+function showAwards(worldNames,lifetimeNames,focus,after){
+  const names=new Set([...worldNames,...lifetimeNames])
+  if(!names.size){after();return}
+  const dialog=$('achievements')
+  say('awardTitle',names.size===1?'Achievement unlocked!':names.size+' achievements unlocked!')
+  const list=$('awardList')
+  list.replaceChildren()
+  for(const name of names){
+    const heading=document.createElement('h3')
+    heading.textContent=name
+    const scope=worldNames.includes(name)?
+      (lifetimeNames.includes(name)?'World and lifetime':'World'):'Lifetime'
+    const text=document.createElement('p')
+    text.textContent=scope+'. '+goals.find(g=>g.name===name).description
+    list.append(heading,text)
+  }
+  dialog.onclose=()=>{
+    focus.focus()
+    after()
+  }
+  dialog.showModal()
+  dialog.scrollTop=0
 }
 function explain(key,title,body,focus,announcement=''){
   const dialog=$('tutorial')
@@ -213,7 +237,7 @@ $('entry').onsubmit=e=>{
   const {credited,solved,move,gain,earned,outcome,stake,tags}=result
   const previous=life
   life=allTime()
-  const global=life.earned.filter(name=>!previous.earned.includes(name)&&!earned.includes(name))
+  const global=life.earned.filter(name=>!previous.earned.includes(name))
   if(audioOn())playCue(true,credited,false,outcome,earned.length+global.length>0)
   let msg=w+' by '+move.type+' from '+move.from+'. '+gain+' ink. '
   if(credited)msg='Challenge '+format(data.solved)+' complete! '+format(result.bonus)+' bonus ink. '+w+' by '+move.type+' from '+move.from+'. '+format(gain)+' ink total. '
@@ -225,14 +249,15 @@ $('entry').onsubmit=e=>{
     const count=game.collections.get(c).length
     if(count<=3)msg+=c+(count===3?' badge earned! ':', '+count+' of 3. ')
   }
-  if(earned.length)msg+='Achievement unlocked! '+earned.join(', ')+'. '
-  if(global.length)msg+='Lifetime achievement unlocked! '+global.join(', ')+'. '
   const introduce=!data.challengeIntro
   data.challengeIntro=true
   render()
   if(data.q&&(solved||introduce)){
     msg+=(solved?'Next field challenge. ':'Optional field challenge for '+format(data.solved+1)+' bonus ink. ')+$('clue').textContent
   }
+  showAwards(earned,global,$('guess'),()=>finishDiscovery(w,gain,msg))
+}
+function finishDiscovery(w,gain,msg){
   const affordable=BigInt(data.ink)>=BigInt(shop.deletion[1])
   if(!seenTip('ink')){
     const bonus=gain-w.length
@@ -305,8 +330,17 @@ function returnToWorld(){
   $('guess').focus()
   say('status','Play from '+data.words.at(-1)+'. Field challenge. '+$('clue').textContent)
 }
-$('guided').onclick=()=>{start(true);returnToWorld()}
-$('create').onclick=()=>{start();returnToWorld()}
+function newWorld(guided){
+  const previous=life
+  start(guided)
+  const unlocked=life.earned.filter(name=>!previous.earned.includes(name))
+  if(!unlocked.length){returnToWorld();return}
+  options.close()
+  if(audioOn())playCue(true,false,false,'',true)
+  showAwards([],unlocked,$('guess'),returnToWorld)
+}
+$('guided').onclick=()=>newWorld(true)
+$('create').onclick=()=>newWorld(false)
 $('resume').onclick=()=>{openWorld(worlds[$('world').value]);returnToWorld()}
 // Keep cumulative counters and earned achievements, never a deleted world's
 // inventory, board, spendable ink or unfinished streak.

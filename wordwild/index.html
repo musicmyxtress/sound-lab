@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#133f36">
 <title>Wordwild · Sound lab</title>
-<link rel="stylesheet" href="./style.css?v=13">
+<link rel="stylesheet" href="./style.css?v=14">
 </head><body><main>
 <header><h1>Wordwild</h1><button id="menu" aria-haspopup="dialog" disabled>Game menu</button></header>
 <div id="loading" role="status">Opening the dictionary…</div>
@@ -28,6 +28,11 @@
 </form>
 <p id="save" role="status"></p>
 <p id="status" role="status" aria-atomic="true"></p>
+<dialog id="achievements" aria-labelledby="awardTitle" aria-describedby="awardList">
+<h2 id="awardTitle">Achievement unlocked!</h2>
+<div id="awardList"></div>
+<form method="dialog"><button autofocus>OK</button></form>
+</dialog>
 <dialog id="tutorial" aria-labelledby="tipTitle" aria-describedby="tipText">
 <h2 id="tipTitle"></h2>
 <p id="tipText"></p>
@@ -96,4 +101,4 @@
 <p>Tutorials appear as you play, starting with your first discovery.</p>
 </details>
 <footer><a href="../">Sound lab</a> · <a href="./licenses.txt">Dictionary credits and licenses</a><p id="offline"></p></footer></dialog></div>
-</main><script type="module" src="./game.mjs?v=13"></script></body></html>
+</main><script type="module" src="./game.mjs?v=14"></script></body></html>

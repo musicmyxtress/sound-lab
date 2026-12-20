@@ -70,3 +70,7 @@ h1{font-size:1.85rem}
 #removeWorld{margin-top:.85rem;color:#8c2922;border-color:#a53f35}
 #deleteDialog button[value=delete]{background:#852821;border-color:#852821}
 #deleteDetails{overflow-wrap:anywhere}
+#achievements{max-height:88dvh;border-top:.45rem solid #d6a746}
+#awardList h3{margin-top:1rem;color:#175545;font: bold 1.38rem Georgia,serif}
+#achievements form{position:sticky;bottom:0;background:#f5f3e9;padding:.4rem 0}
+#achievements button{width:100%}

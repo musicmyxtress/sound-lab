@@ -31,7 +31,7 @@ button:hover{filter:brightness(.93)}
 #hintText:not(:empty){margin:.8rem 0 0}
 details{border-bottom:1px solid #b6c6b8;padding-bottom:.6rem}
 summary{padding:.85rem 0 .4rem}
-#list{list-style:none;padding:0}
+#list ul{list-style:none;padding:0}
 #list li{padding:.45rem 0}
 #groups p{overflow-wrap:anywhere}
 #create,footer{margin-top:1rem}
@@ -74,3 +74,4 @@ h1{font-size:1.85rem}
 #awardList h3{margin-top:1rem;color:#175545;font: bold 1.38rem Georgia,serif}
 #achievements form{position:sticky;bottom:0;background:#f5f3e9;padding:.4rem 0}
 #achievements button{width:100%}
+#inventory label{display:block;margin:.7rem 0 .3rem}#list h3{margin-top:1rem;border-top:1px solid #b6c6b8;padding-top:.7rem}

@@ -1,7 +1,7 @@
-import {open as openGame,shop,goals,format,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=14'
-import {panels,deadline} from './panels.mjs?v=14'
-import {playCue,setVolume} from './feedback.mjs?v=14'
-import {Lexicon,starters} from './wordsmith.mjs?v=14'
+import {open as openGame,shop,goals,format,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=15'
+import {panels,deadline} from './panels.mjs?v=15'
+import {playCue,setVolume} from './feedback.mjs?v=15'
+import {Lexicon,starters} from './wordsmith.mjs?v=15'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -141,15 +141,48 @@ function openWorld(d){
   render()
   say('status','')
 }
+const sortWords=$('sortWords')
+const sortKey='wordwild:inventorySort'
+const orderLabels={latest:'latest first',alpha:'alphabetical',length:'shortest first, then alphabetical'}
+try{
+  const saved=localStorage.getItem(sortKey)
+  if(Object.hasOwn(orderLabels,saved))sortWords.value=saved
+}catch{}
+sortWords.onchange=()=>{
+  try{localStorage.setItem(sortKey,sortWords.value)}catch{}
+  page=40
+  inventory()
+}
+$('inventory').ontoggle=inventory
 function inventory(){
+  if(!$('inventory').open)return
   const filter=$('search').value.toLowerCase().trim()
-  const list=data.words.filter(w=>w.includes(filter)).reverse()
-  say('results',list.length+' matches, newest first.')
-  $('list').replaceChildren(...list.slice(0,page).map(w=>{
+  const order=sortWords.value
+  // Sort only a copy. The saved sequence records discovery order.
+  const list=data.words.filter(w=>w.includes(filter))
+  if(order==='alpha')list.sort()
+  else if(order==='length')list.sort((a,b)=>a.length-b.length||a.localeCompare(b,'en'))
+  else list.reverse()
+  say('results',list.length+(list.length===1?' match, ':' matches, ')+orderLabels[order]+'.')
+  const content=document.createDocumentFragment()
+  let group,letters
+  for(const w of list.slice(0,page)){
+    if(!group||(order==='length'&&letters!==w.length)){
+      letters=w.length
+      if(order==='length'){
+        const title=document.createElement('h3')
+        title.textContent=letters+' letters'
+        content.append(title)
+      }
+      group=document.createElement('ul')
+      group.setAttribute('role','list')
+      content.append(group)
+    }
     const item=document.createElement('li')
     item.textContent=[w,...lex.tags.get(w)||[]].join(', ')
-    return item
-  }))
+    group.append(item)
+  }
+  $('list').replaceChildren(content)
   $('more').hidden=page>=list.length
 }
 function challenge(){

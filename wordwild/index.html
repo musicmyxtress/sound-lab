@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#133f36">
 <title>Wordwild · Sound lab</title>
-<link rel="stylesheet" href="./style.css?v=14">
+<link rel="stylesheet" href="./style.css?v=15">
 </head><body><main>
 <header><h1>Wordwild</h1><button id="menu" aria-haspopup="dialog" disabled>Game menu</button></header>
 <div id="loading" role="status">Opening the dictionary…</div>
@@ -51,10 +51,16 @@
 <h2 id="prompt"></h2><p id="risk"></p>
 <form method="dialog" class="row"><button autofocus value="cancel">Cancel</button><button value="accept">Accept quest</button></form></dialog>
 <details><summary id="shopTitle">Ability shop</summary><p id="lock"></p><div id="wares"></div></details>
-<details><summary id="bag">Inventory</summary>
+<details id="inventory"><summary id="bag">Inventory</summary>
+<label for="sortWords">Sort by</label>
+<select id="sortWords">
+<option value="latest">Latest first</option>
+<option value="alpha">Alphabetical</option>
+<option value="length">Number of letters</option>
+</select>
 <label for="search">Filter your words</label>
 <input type="search" id="search" autocomplete="off">
-<p id="results"></p><ul id="list"></ul><button id="more">Show more</button></details>
+<p id="results"></p><div id="list"></div><button id="more">Show more</button></details>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteDetails">
 <h2 id="deleteTitle">Delete selected world?</h2>
 <p id="deleteDetails"></p>
@@ -101,4 +107,4 @@
 <p>Tutorials appear as you play, starting with your first discovery.</p>
 </details>
 <footer><a href="../">Sound lab</a> · <a href="./licenses.txt">Dictionary credits and licenses</a><p id="offline"></p></footer></dialog></div>
-</main><script type="module" src="./game.mjs?v=14"></script></body></html>
+</main><script type="module" src="./game.mjs?v=15"></script></body></html>

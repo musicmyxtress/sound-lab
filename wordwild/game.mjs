@@ -1,7 +1,7 @@
-import {open as openGame,shop,format,skipPrice,skipChallenge,hintPrice,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=12'
-import {panels,deadline} from './panels.mjs?v=12'
-import {playCue,setVolume} from './feedback.mjs?v=12'
-import {Lexicon,starters} from './wordsmith.mjs?v=12'
+import {open as openGame,shop,format,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=13'
+import {panels,deadline} from './panels.mjs?v=13'
+import {playCue,setVolume} from './feedback.mjs?v=13'
+import {Lexicon,starters} from './wordsmith.mjs?v=13'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -135,12 +135,13 @@ function challenge(){
   const low=BigInt(data.ink)<cost
   $('skip').setAttribute('aria-disabled',String(!q||low))
   say('skip','New challenge, '+format(cost)+' ink'+(low?' (not enough ink)':''))
-  if(!q){say('clue','All available moves found.');say('hintText','');return}
-  say('clue','Make a '+q.length+'-letter word from '+q.from+'.')
-  const n=q.hints||0
+  if(!q){say('clue','No challenge available yet. Discover more words or unlock an ability.');say('hintText','');say('hint','Hint');return}
+  const detail=q.tag?'in the '+q.tag+' collection':'starting with '+q.initial.toUpperCase()
+  say('clue','From '+q.from+', find a '+q.length+'-letter word '+detail+'.')
+  const n=shownLetters(q)
   const price=hintPrice(data)
   const insufficient=BigInt(data.ink)<price
-  say('hintText',q.revealed?'Answer: '+q.answer+'.':n?'One answer starts with '+[...q.answer.slice(0,n)].join(', ')+'.':'')
+  say('hintText',q.revealed?'Answer: '+q.answer+'.':q.hints?'The answer starts with '+[...q.answer.slice(0,n)].join(', ')+'.':'')
   const label=n===q.length-1?'Reveal answer':'Hint'
   say('hint',q.revealed?'Answer revealed':label+', '+format(price)+' ink'+(insufficient?' (not enough ink)':''))
   $('hint').setAttribute('aria-disabled',String(!!q.revealed||insufficient))

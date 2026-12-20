@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=12'
+import {Game,editType} from './wordsmith.mjs?v=13'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -134,7 +134,14 @@ export function open(d,lex){
     const hints=q.revealed?q.length:q.hints?q.hints+(q.initial?1:0):0
     d.q={answer:q.answer,length:q.length,from:q.from.split(' + ')[0],hints,revealed:!!q.revealed}
   }
-  if(!d.q||!lex.words.has(d.q.from)||!game.matches(d.q.answer,d.q))d.q=game.challenge()
+  if(!d.q||!lex.words.has(d.q.from)||!game.matches(d.q.answer,d.q)){
+    const carry=d.q?.hints||0
+    d.q=game.challenge()
+    if(d.q&&carry)d.q.hints=Math.min(carry,d.q.length-1-(d.q.initial?1:0))
+  }else if(!d.q.tag&&!d.q.initial){
+    Object.assign(d.q,game.clueFor(d.q.answer))
+    if(d.q.initial&&d.q.hints&&!d.q.revealed)d.q.hints=Math.min(d.q.hints,d.q.length-2)
+  }
   rotate(d,game)
   return game
 }
@@ -171,12 +178,12 @@ export function discover(d,game,w){
   const solved=!!match
   const result=game.play(w)
   if(result.error)return result
-  const credited=!!solved&&(!d.q.revealed||w!==d.q.answer)
+  const credited=solved&&!d.q.revealed
   const move=match||result.moves[0]
   d.words.push(w)
   record(d,w,game.owned)
   if(credited)d.solved++
-  if(solved)d.q=game.challenge(d.q)
+  if(solved||!d.q)d.q=game.challenge(d.q)
   const badges=result.tags.filter(c=>game.collections.get(c).length===3)
   const bonus=credited?d.solved:0
   const gain=w.length+bonus+15*badges.length
@@ -220,13 +227,14 @@ export function skipChallenge(d,game){
 }
 
 export const hintPrice=d=>BigInt(d.hintsUsed??0)+1n
+export const shownLetters=q=>(q.hints||0)+(q.initial?1:0)
 export function takeHint(d){
   const q=d.q
   if(!q||q.revealed)return {error:'No further hints available.'}
   const cost=hintPrice(d)
   if(BigInt(d.ink)<cost)return {error:'You need '+format(cost)+' ink for this hint. You have '+format(d.ink)+'.'}
   q.hints=(q.hints||0)+1
-  q.revealed=q.hints>=q.length
+  q.revealed=shownLetters(q)>=q.length
   d.ink=String(BigInt(d.ink)-cost)
   d.hintsUsed=String(cost)
   return {cost}

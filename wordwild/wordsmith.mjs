@@ -103,8 +103,12 @@ export class Game {
     this.skills.add(type)
     for(const w of this.owned)this.addMoves(w,type)
   }
+  clueFor(w){
+    const tag=this.lex.tags.get(w)?.find(c=>c!==w)
+    return tag?{tag}:{initial:w[0]}
+  }
   matchingMove(w,q){
-    if(!q||w.length!==q.length)return
+    if(!q||w.length<3||w!==q.answer||w.length!==q.length)return
     return this.available.get(w)?.find(m=>m.from===q.from||
       (m.type==='compound'&&m.from.split(' + ').includes(q.from)))
   }
@@ -112,18 +116,20 @@ export class Game {
   challenge(previous,requireDifferent=false){
     let best=-Infinity,choice
     for(const [w,moves] of this.available){
-      const tags=this.lex.tags.get(w)
+      if(w.length<3)continue
+      const clue=this.clueFor(w)
       for(const move of moves){
         const sources=move.type==='compound'?move.from.split(' + '):[move.from]
         for(const from of sources){
           if(!this.lex.words.has(from))continue
-          const repeated=previous?.from===from&&previous.length===w.length
+          const repeated=previous?.from===from&&previous.length===w.length&&
+            previous.tag===clue.tag&&previous.initial===clue.initial
           if(requireDifferent&&(repeated||w===previous?.answer))continue
           const score=(repeated?-20:0)+(previous?.answer===w?-20:0)+
-            Math.random()*5+(tags?.length?3:0)+(edits.includes(move.type)?0:3)-(w.endsWith('s')?1:0)
+            Math.random()*5+(clue.tag?3:0)+(edits.includes(move.type)?0:3)-(w.endsWith('s')?1:0)
           if(score>best){
             best=score
-            choice={answer:w,from,length:w.length}
+            choice={answer:w,from,length:w.length,...clue}
           }
         }
       }

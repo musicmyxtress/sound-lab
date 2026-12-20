@@ -1,13 +1,13 @@
-import {Game,editType} from './wordsmith.mjs?v=15'
+import {Game,editType} from './wordsmith.mjs?v=16'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
-  deletion:['Deletion',30,'Remove one letter.'],
-  addition:['Addition',50,'Insert one letter anywhere.'],
-  extraction:['Extraction',100,'Keep a continuous stretch of letters and remove at least two others.'],
-  anagram:['Anagrams',250,'Rearrange all the letters, including reversals.'],
-  compound:['Compound crafting',500,'Join two owned words, in either order. You may reuse one twice.'],
-  embedding:['Embedding',5000,'Keep a word of at least four letters intact inside a word at least two letters longer.','Pathfinder']
+  deletion:['Deletion',100,'Remove one letter.'],
+  addition:['Addition',175,'Insert one letter anywhere.'],
+  extraction:['Extraction',350,'Keep a continuous stretch of letters and remove at least two others.'],
+  anagram:['Anagrams',850,'Rearrange all the letters, including reversals.'],
+  compound:['Compound crafting',1700,'Join two owned words, in either order. You may reuse one twice.'],
+  embedding:['Embedding',17000,'Keep a word of at least four letters intact inside a word at least two letters longer.','Pathfinder']
 }
 export const format=n=>BigInt(n).toLocaleString('en-US')
 export const goals=[]
@@ -41,6 +41,8 @@ function record(d,w,owned){
   if(w!==reverse&&owned.has(reverse))d.reversals++
 }
 export function migrate(d,lex){
+  // Earlier saves only recorded the overall total. Preserve it for achievements.
+  d.solvedByLength??={}
   if(d.skills)return
   const legacy=d.words.length>1
   d.skills=legacy?['substitution','addition','deletion']:['substitution']
@@ -51,7 +53,7 @@ export function migrate(d,lex){
   const seen=new Set()
   for(const w of d.words){record(d,w,seen);seen.add(w)}
   const badges=legacy?countBadges(new Game(lex,d.words)):0
-  // Preserve the original credit for pre-shop saves. New payouts start at solved + 1.
+  // Preserve the original credit for pre-shop saves.
   d.ink=String(d.words.slice(1).reduce((n,w)=>n+w.length,0)+5*d.solved+15*badges)
   if(d.q?.type==='mutation')d.q.type=editType(d.q.from,d.q.answer)
   award(d)
@@ -173,6 +175,9 @@ function lose(d){
   d.losses++
   d.active=null
 }
+export function lengthCount(d,length){
+  return d.solvedByLength[length]??0
+}
 export function discover(d,game,w){
   const match=game.matchingMove(w,d.q)
   const solved=!!match
@@ -182,10 +187,13 @@ export function discover(d,game,w){
   const move=match||result.moves[0]
   d.words.push(w)
   record(d,w,game.owned)
-  if(credited)d.solved++
+  const bonus=credited?lengthCount(d,w.length)+1:0
+  if(credited){
+    d.solved++
+    d.solvedByLength[w.length]=bonus
+  }
   if(solved||!d.q)d.q=game.challenge(d.q)
   const badges=result.tags.filter(c=>game.collections.get(c).length===3)
-  const bonus=credited?d.solved:0
   const gain=w.length+bonus+15*badges.length
   d.ink=String(BigInt(d.ink)+BigInt(gain))
   const earned=award(d)

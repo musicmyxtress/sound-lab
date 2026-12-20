@@ -1,7 +1,7 @@
-import {open as openGame,shop,goals,format,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=15'
-import {panels,deadline} from './panels.mjs?v=15'
-import {playCue,setVolume} from './feedback.mjs?v=15'
-import {Lexicon,starters} from './wordsmith.mjs?v=15'
+import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=16'
+import {panels,deadline} from './panels.mjs?v=16'
+import {playCue,setVolume} from './feedback.mjs?v=16'
+import {Lexicon,starters} from './wordsmith.mjs?v=16'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -76,8 +76,8 @@ function explain(key,title,body,focus,announcement=''){
 }
 const questLesson='Choose a word you can’t reach yet. For example, to reach LAME from CAKE, enter LAKE, then LAME. Every discovery uses a move, even before you accept. Win and your ink doubles. Run out of moves and you lose all your ink. Quests are optional.'
 const reviews=[
-  'Change one letter in a word you own. For example, CAKE becomes LAKE. Enter LAKE to earn four ink, one per letter. Every new word stays available. Field challenges earn 1 bonus ink for the first, 2 for the second, and so on in each world.',
-  'Open the Ability shop below the entry field. Deletion costs 30 ink. You can buy it when you have enough, or save for a different ability. Purchases last for this world.',
+  'Change one letter in a word you own. For example, CAKE becomes LAKE. Enter LAKE to earn four ink, one per letter. Every new word stays available. Each word length earns its own challenge bonuses. Your first four-letter answer earns 1 extra ink, your second earns 2, and your first five-letter answer still earns 1.',
+  'Open the Ability shop below the entry field. Deletion costs '+format(shop.deletion[1])+' ink. You can buy it when you have enough, or save for a different ability. Purchases last for this world.',
   'After buying an ability, use it on any word you own. With Deletion, FLAT becomes FAT. Enter FAT in the same field you normally use. Your first purchase opens the quest board.',
   questLesson+' You need at least five ink to accept. You can take one quest at a time. The shop closes until it ends.'
 ]
@@ -208,7 +208,8 @@ function render(){
   say('lastLabel',n===1?'Starting word':'Latest discovery')
   say('last',data.words.at(-1))
   say('stats',n+(n===1?' word':' words')+' · '+game.available.size+(game.available.size===1?' undiscovered combination':' undiscovered combinations'))
-  say('tally',format(data.solved)+' completed'+(data.q?' · Next reward: '+format(data.solved+1)+' bonus ink':''))
+  const count=data.q?lengthCount(data,data.q.length):0
+  say('tally',format(data.solved)+' completed overall'+(data.q?' · '+format(count)+' at this length · Next reward: '+format(count+1)+' bonus ink':''))
   $('rules').hidden=data.skills.length>1
   say('rules','Replace one letter in any word you own.')
   say('learned','Your abilities: '+data.skills.map(id=>shop[id][0]).join(', ')+'.')
@@ -286,7 +287,7 @@ $('entry').onsubmit=e=>{
   data.challengeIntro=true
   render()
   if(data.q&&(solved||introduce)){
-    msg+=(solved?'Next field challenge. ':'Optional field challenge for '+format(data.solved+1)+' bonus ink. ')+$('clue').textContent
+    msg+=(solved?'Next field challenge. ':'Optional field challenge for '+format(lengthCount(data,data.q.length)+1)+' bonus ink. ')+$('clue').textContent
   }
   showAwards(earned,global,$('guess'),()=>finishDiscovery(w,gain,msg))
 }

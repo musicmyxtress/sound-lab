@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=10'
+import {Game,editType} from './wordsmith.mjs?v=11'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -197,4 +197,17 @@ export function discover(d,game,w){
   earned.push(...award(d))
   rotate(d,game)
   return {credited,solved,move,gain,bonus,earned,outcome,stake,tags:result.tags}
+}
+
+export const skipPrice=d=>BigInt(d.skips??0)+1n
+export function skipChallenge(d,game){
+  const cost=skipPrice(d)
+  if(!d.q)return {error:'There is no challenge to skip.'}
+  if(BigInt(d.ink)<cost)return {error:'You need '+format(cost)+' ink to skip. You have '+format(d.ink)+'.'}
+  const next=game.challenge(d.q,true)
+  if(!next)return {error:'No different challenge available. No ink spent.'}
+  d.q=next
+  d.ink=String(BigInt(d.ink)-cost)
+  d.skips=String(cost)
+  return {cost}
 }

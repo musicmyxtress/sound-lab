@@ -1,7 +1,7 @@
-import {open as openGame,shop,format,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=10'
-import {panels,deadline} from './panels.mjs?v=10'
-import {playCue,setVolume} from './feedback.mjs?v=10'
-import {Lexicon,starters} from './wordsmith.mjs?v=10'
+import {open as openGame,shop,format,skipPrice,skipChallenge,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=11'
+import {panels,deadline} from './panels.mjs?v=11'
+import {playCue,setVolume} from './feedback.mjs?v=11'
+import {Lexicon,starters} from './wordsmith.mjs?v=11'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -131,6 +131,10 @@ function inventory(){
 function challenge(){
   const q=data.q
   $('hint').disabled=$('skip').disabled=!q
+  const cost=skipPrice(data)
+  const low=BigInt(data.ink)<cost
+  $('skip').setAttribute('aria-disabled',String(!q||low))
+  say('skip','New challenge, '+format(cost)+' ink'+(low?' (not enough ink)':''))
   if(!q){say('clue','All available moves found.');say('hintText','');return}
   const rule={substitution:'Replace one letter in ',addition:'Add one letter to ',deletion:'Remove one letter from ',
     extraction:'Extract consecutive letters from ',embedding:'Embed ',anagram:'Rearrange ',compound:'Join '}[q.type]
@@ -286,8 +290,11 @@ $('hint').onclick=()=>{
   say('status',q.revealed?'Answer revealed. Enter '+q.answer+' to collect it without challenge credit.':$('hintText').textContent)
 }
 $('skip').onclick=()=>{
-  data.q=game.challenge(data.q)
-  challenge();persist();say('status',$('clue').textContent)
+  const result=skipChallenge(data,game)
+  if(result.error){say('status',result.error);return}
+  life=allTime()
+  render()
+  say('status','Spent '+format(result.cost)+' ink. '+format(data.ink)+' left. '+$('clue').textContent)
 }
 $('search').oninput=()=>{page=40;inventory()}
 $('more').onclick=()=>{page+=40;inventory()}

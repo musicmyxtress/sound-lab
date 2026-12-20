@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#133f36">
 <title>Wordwild · Sound lab</title>
-<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./style.css?v=8">
 </head><body><main>
 <header><h1>Wordwild</h1><button id="menu" aria-haspopup="dialog" disabled>Game menu</button></header>
 <div id="loading" role="status">Opening the dictionary…</div>
@@ -33,10 +33,15 @@
 <p id="tipText"></p>
 <form method="dialog"><button autofocus>OK</button></form>
 </dialog>
-<details id="questBoard" hidden><summary id="questTitle">Quest board</summary>
+<div id="questBoard" hidden>
+<button type="button" id="questTitle" aria-controls="questContent" aria-expanded="false" style="width:100%;margin:.65rem 0">Open quest board</button>
+<div id="questContent" hidden>
+<p id="questRecord"></p>
 <p>Choose one target with at least 5 ink in hand. Every discovery spends a move on every offer. You keep the displayed deadline. Targets can be impossible.</p>
 <p>Win to double your final balance. Miss the deadline and lose all your ink. Purchases pause during a quest. Abilities and words stay yours.</p>
-<ol id="offers"></ol></details>
+<ol id="offers"></ol>
+<button type="button" id="closeBoard">Close quest board</button>
+</div></div>
 <dialog id="confirmQuest" aria-labelledby="prompt" aria-describedby="risk">
 <h2 id="prompt"></h2><p id="risk"></p>
 <form method="dialog" class="row"><button autofocus value="cancel">Cancel</button><button value="accept">Accept quest</button></form></dialog>
@@ -83,4 +88,4 @@
 <p>Tutorials appear as you play, starting with your first discovery.</p>
 </details>
 <footer><a href="../">Sound lab</a> · <a href="./licenses.txt">Dictionary credits and licenses</a><p id="offline"></p></footer></dialog></div>
-</main><script type="module" src="./game.mjs?v=7"></script></body></html>
+</main><script type="module" src="./game.mjs?v=8"></script></body></html>

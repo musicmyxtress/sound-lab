@@ -1,7 +1,7 @@
-import {open as openGame,shop,format,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=7'
-import {panels,deadline} from './panels.mjs?v=7'
-import {playCue,setVolume} from './feedback.mjs?v=7'
-import {Lexicon,starters} from './wordsmith.mjs?v=7'
+import {open as openGame,shop,format,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=8'
+import {panels,deadline} from './panels.mjs?v=8'
+import {playCue,setVolume} from './feedback.mjs?v=8'
+import {Lexicon,starters} from './wordsmith.mjs?v=8'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -52,8 +52,23 @@ const reviews=[
 Array.from($('lessons').children).forEach((button,i)=>{
   button.onclick=()=>explain(null,button.textContent,reviews[i],button)
 })
-$('questBoard').ontoggle=()=>{
-  if(!$('questBoard').open||$('questBoard').hidden||seenTip('quests'))return
+function setBoard(expanded){
+  $('questContent').hidden=!expanded
+  $('questTitle').setAttribute('aria-expanded',String(expanded))
+  say('questTitle',expanded?'Close quest board':'Open quest board')
+}
+function closeBoard(){
+  setBoard(false)
+  $('questTitle').focus()
+}
+$('closeBoard').onclick=closeBoard
+$('questContent').onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();closeBoard()}
+}
+$('questTitle').onclick=()=>{
+  const expanding=$('questContent').hidden
+  setBoard(expanding)
+  if(!expanding||seenTip('quests'))return
   explain('quests','How quests work',
     questLesson,
     $('questTitle'))
@@ -76,6 +91,7 @@ function start(guided=false){
 }
 function openWorld(d){
   data=d
+  setBoard(false)
   for(const section of document.querySelectorAll('#game > details'))section.open=false
   game=openGame(d,lex)
   life=lifetime(Object.values(worlds))
@@ -220,6 +236,7 @@ function request(q){
 }
 $('confirmQuest').onclose=()=>{
   if($('confirmQuest').returnValue!=='accept'||!pending||!accept(data,pending.target))return
+  setBoard(false)
   render()
   $('guess').focus()
   say('status','Quest accepted. '+deadline(pending)+'. '+format(data.ink)+' ink at risk.')
@@ -237,7 +254,7 @@ function purchase(id){
       extraction:'HEART contains ART.',anagram:'HORSE becomes SHORE.',
       compound:'FIRE and FLY make FIREFLY.',embedding:'LIGHT fits inside DELIGHT.'}
     explain('purchase',shop[id][0]+' unlocked!',shop[id][2]+' For example, '+example[id]+
-      ' The quest board is now open above the shop.',
+      ' Use Open quest board above the shop to see available quests.',
       $('guess'),msg)
   }else{
     $('guess').focus()

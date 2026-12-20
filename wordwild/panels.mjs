@@ -1,4 +1,4 @@
-import {shop,goals,percentage,canBuy,format} from './economy.mjs?v=7'
+import {shop,goals,percentage,canBuy,format} from './economy.mjs?v=8'
 const $=id=>document.getElementById(id)
 function node(tag,text){
   const el=document.createElement(tag)
@@ -16,7 +16,7 @@ export function panels(d,life,handlers){
   $('balance').textContent=format(d.ink)+' ink'
   $('active').hidden=!active
   $('active').textContent=active?'Active quest: '+deadline(active)+'. '+format(d.ink)+' ink at risk.':''
-  $('questTitle').textContent='Quest board · '+d.wins+' won, '+d.losses+' lost'
+  $('questRecord').textContent='Quests · '+d.wins+' won, '+d.losses+' lost'
   $('offers').replaceChildren(...d.board.map(q=>{
     const li=node('li')
     if(active||BigInt(d.ink)<5n)li.append(node(q===active?'strong':'span',(q===active?'Active: ':'')+deadline(q)))

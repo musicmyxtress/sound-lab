@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=11'
+import {Game,editType} from './wordsmith.mjs?v=12'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -116,7 +116,7 @@ export function rotate(d,game){
   }
   for(let i=0;i<15;i++){
     const q=d.board[i]
-    if(q&&(q.target===d.active||(q.left>0&&!game.owned.has(q.target)&&!game.available.has(q.target))))continue
+    if(q&&(q.target===d.active||(q.left>0&&game.lex.words.has(q.target)&&!game.owned.has(q.target)&&!game.available.has(q.target))))continue
     const target=pick()
     if(target){
       blocked.add(target)
@@ -128,7 +128,13 @@ export function rotate(d,game){
 export function open(d,lex){
   migrate(d,lex)
   const game=new Game(lex,d.words,d.skills)
-  if(!d.q||!game.matches(d.q.answer,d.q))d.q=game.challenge()
+  // Convert saved clues without billing for old hints or hiding revealed letters.
+  if(d.q?.type){
+    const q=d.q
+    const hints=q.revealed?q.length:q.hints?q.hints+(q.initial?1:0):0
+    d.q={answer:q.answer,length:q.length,from:q.from.split(' + ')[0],hints,revealed:!!q.revealed}
+  }
+  if(!d.q||!lex.words.has(d.q.from)||!game.matches(d.q.answer,d.q))d.q=game.challenge()
   rotate(d,game)
   return game
 }
@@ -161,11 +167,12 @@ function lose(d){
   d.active=null
 }
 export function discover(d,game,w){
-  const solved=d.q&&game.matches(w,d.q)
+  const match=game.matchingMove(w,d.q)
+  const solved=!!match
   const result=game.play(w)
   if(result.error)return result
   const credited=!!solved&&(!d.q.revealed||w!==d.q.answer)
-  const move=solved?d.q:result.moves[0]
+  const move=match||result.moves[0]
   d.words.push(w)
   record(d,w,game.owned)
   if(credited)d.solved++
@@ -209,5 +216,18 @@ export function skipChallenge(d,game){
   d.q=next
   d.ink=String(BigInt(d.ink)-cost)
   d.skips=String(cost)
+  return {cost}
+}
+
+export const hintPrice=d=>BigInt(d.hintsUsed??0)+1n
+export function takeHint(d){
+  const q=d.q
+  if(!q||q.revealed)return {error:'No further hints available.'}
+  const cost=hintPrice(d)
+  if(BigInt(d.ink)<cost)return {error:'You need '+format(cost)+' ink for this hint. You have '+format(d.ink)+'.'}
+  q.hints=(q.hints||0)+1
+  q.revealed=q.hints>=q.length
+  d.ink=String(BigInt(d.ink)-cost)
+  d.hintsUsed=String(cost)
   return {cost}
 }

@@ -1,7 +1,7 @@
-import {open as openGame,shop,format,skipPrice,skipChallenge,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=11'
-import {panels,deadline} from './panels.mjs?v=11'
-import {playCue,setVolume} from './feedback.mjs?v=11'
-import {Lexicon,starters} from './wordsmith.mjs?v=11'
+import {open as openGame,shop,format,skipPrice,skipChallenge,hintPrice,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=12'
+import {panels,deadline} from './panels.mjs?v=12'
+import {playCue,setVolume} from './feedback.mjs?v=12'
+import {Lexicon,starters} from './wordsmith.mjs?v=12'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -136,14 +136,14 @@ function challenge(){
   $('skip').setAttribute('aria-disabled',String(!q||low))
   say('skip','New challenge, '+format(cost)+' ink'+(low?' (not enough ink)':''))
   if(!q){say('clue','All available moves found.');say('hintText','');return}
-  const rule={substitution:'Replace one letter in ',addition:'Add one letter to ',deletion:'Remove one letter from ',
-    extraction:'Extract consecutive letters from ',embedding:'Embed ',anagram:'Rearrange ',compound:'Join '}[q.type]
-  say('clue',rule+q.from+' to make a '+q.length+'-letter word'+
-    (q.tag?' in the '+q.tag+' collection.':' starting with '+q.initial.toUpperCase()+'.'))
+  say('clue','Make a '+q.length+'-letter word from '+q.from+'.')
   const n=q.hints||0
-  say('hintText',n?'Starts with '+[...q.answer.slice(0,n+(q.initial?1:0))].join(', ')+'.':'')
-  say('hint',n+(q.initial?1:0)>=q.length-1?'Reveal answer':'Hint')
-  $('hint').disabled=n+(q.initial?1:0)>=q.length
+  const price=hintPrice(data)
+  const insufficient=BigInt(data.ink)<price
+  say('hintText',q.revealed?'Answer: '+q.answer+'.':n?'One answer starts with '+[...q.answer.slice(0,n)].join(', ')+'.':'')
+  const label=n===q.length-1?'Reveal answer':'Hint'
+  say('hint',q.revealed?'Answer revealed':label+', '+format(price)+' ink'+(insufficient?' (not enough ink)':''))
+  $('hint').setAttribute('aria-disabled',String(!!q.revealed||insufficient))
 }
 function render(){
   const n=data.words.length
@@ -283,11 +283,12 @@ function purchase(id){
   }
 }
 $('hint').onclick=()=>{
-  const q=data.q
-  q.hints=(q.hints||0)+1
-  q.revealed=q.hints+(q.initial?1:0)>=q.length
-  challenge();persist()
-  say('status',q.revealed?'Answer revealed. Enter '+q.answer+' to collect it without challenge credit.':$('hintText').textContent)
+  const result=takeHint(data)
+  if(result.error){say('status',result.error);return}
+  life=allTime()
+  render()
+  const feedback=data.q.revealed?'Answer revealed. Enter '+data.q.answer+' to collect it without challenge credit.':$('hintText').textContent
+  say('status','Spent '+format(result.cost)+' ink. '+format(data.ink)+' left. '+feedback)
 }
 $('skip').onclick=()=>{
   const result=skipChallenge(data,game)

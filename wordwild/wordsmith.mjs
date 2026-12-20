@@ -13,9 +13,11 @@ function* inside(w){
   for(let i=0;i<w.length-1;i++)
     for(let j=i+2;j<=w.length&&j-i<=w.length-2;j++)yield w.slice(i,j)
 }
+// Spelling dictionaries include abbreviated forms such as ll, ft and bk.
+const shortWords=new Set('ab ad ah am an as at aw ax be bi by do eh em en er ex fa go ha he hi ho id if in is it la lo ma me mi mm mo mu my no nu of oh oi om on or ow ox pa pi re sh so ta ti to uh um up us we xi ya ye yo'.split(' '))
 export class Lexicon {
   constructor({words,groups}) {
-    this.words=new Set(words.split(' '))
+    this.words=new Set(words.split(' ').filter(w=>w.length>2||shortWords.has(w)))
     this.categories=Object.keys(groups).sort()
     this.tags=new Map()
     for(const c of this.categories) for(const w of groups[c].split(' ')) push(this.tags,w,c)
@@ -101,25 +103,28 @@ export class Game {
     this.skills.add(type)
     for(const w of this.owned)this.addMoves(w,type)
   }
-  matches(w,q){
-    return w.length===q.length && (!q.tag||this.lex.tags.get(w)?.includes(q.tag)) &&
-      (!q.initial||w.startsWith(q.initial)) &&
-      this.available.get(w)?.some(m=>m.type===q.type && m.from===q.from)
+  matchingMove(w,q){
+    if(!q||w.length!==q.length)return
+    return this.available.get(w)?.find(m=>m.from===q.from||
+      (m.type==='compound'&&m.from.split(' + ').includes(q.from)))
   }
+  matches(w,q){return !!this.matchingMove(w,q)}
   challenge(previous,requireDifferent=false){
     let best=-Infinity,choice
     for(const [w,moves] of this.available){
-      if(w===previous?.answer&&this.available.size>1)continue
-      const tags=this.lex.tags.get(w)||[]
-      for(const {type,from} of moves){
-        const repeated=previous&&previous.type===type&&previous.from===from&&
-          previous.length===w.length&&previous.tag===(tags.at(-1)||'')&&
-          previous.initial===(tags.length?'':w[0])
-        if(requireDifferent&&repeated)continue
-        const score=(repeated?-20:0)+Math.random()*5+(tags.length?3:0)+(edits.includes(type)?0:3)-(w.endsWith('s')?1:0)
-        if(score>best){
-          best=score
-          choice={answer:w,type,from,length:w.length,tag:tags.at(-1)||'',initial:tags.length?'':w[0]}
+      const tags=this.lex.tags.get(w)
+      for(const move of moves){
+        const sources=move.type==='compound'?move.from.split(' + '):[move.from]
+        for(const from of sources){
+          if(!this.lex.words.has(from))continue
+          const repeated=previous?.from===from&&previous.length===w.length
+          if(requireDifferent&&(repeated||w===previous?.answer))continue
+          const score=(repeated?-20:0)+(previous?.answer===w?-20:0)+
+            Math.random()*5+(tags?.length?3:0)+(edits.includes(move.type)?0:3)-(w.endsWith('s')?1:0)
+          if(score>best){
+            best=score
+            choice={answer:w,from,length:w.length}
+          }
         }
       }
     }

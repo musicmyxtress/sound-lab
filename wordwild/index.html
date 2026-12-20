@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#133f36">
 <title>Wordwild · Sound lab</title>
-<link rel="stylesheet" href="./style.css?v=5">
+<link rel="stylesheet" href="./style.css?v=6">
 </head><body><main>
 <header><h1>Wordwild</h1><button id="menu" aria-haspopup="dialog" disabled>Game menu</button></header>
 <div id="loading" role="status">Opening the dictionary…</div>
@@ -28,7 +28,12 @@
 </form>
 <p id="save" role="status"></p>
 <p id="status" role="status" aria-atomic="true"></p>
-<details><summary id="questTitle">Quest board</summary>
+<dialog id="tutorial" aria-labelledby="tipTitle" aria-describedby="tipText">
+<h2 id="tipTitle"></h2>
+<p id="tipText"></p>
+<form method="dialog"><button autofocus>OK</button></form>
+</dialog>
+<details id="questBoard" hidden><summary id="questTitle">Quest board</summary>
 <p>Choose one target with at least 5 ink in hand. Every discovery spends a move on every offer. You keep the displayed deadline. Targets can be impossible.</p>
 <p>Win to double your final balance. Miss the deadline and lose all your ink. Purchases pause during a quest. Abilities and words stay yours.</p>
 <ol id="offers"></ol></details>
@@ -56,7 +61,7 @@
 <div id="lifeGoals"></div></details>
 <details><summary id="counts">Collections</summary><p>Collect three words in a category to earn its badge. A word can count in several categories. Some alternate meanings and plurals won’t count.</p><div id="groups"></div></details>
 <details><summary>Abilities and rules</summary>
-<p id="learned"></p><p>Start by substituting one letter. Each new word can connect to any word you own. Visit the shop to learn other moves.</p>
+<p id="learned"></p><p>Start by substituting one letter. Each new word can connect to any word you own. Visit the shop to learn other moves. Your first purchase in a world opens its quest board.</p>
 <p>Earn 1 ink per letter, 5 extra for a field challenge and 15 per new collection badge. Hints are free. Entering a fully revealed answer earns the word but no challenge bonus.</p>
 <p>Only new words use quest moves. Unaccepted quests rotate silently when time runs out or the target becomes playable. The last move counts, including its ink and bonuses, before your balance doubles or drops to zero. If you run out of legal moves during a quest, you lose it.</p>
 <p>Use at least two letters. The dictionary uses US spelling and excludes proper names, punctuation and spaces.</p></details>
@@ -67,4 +72,4 @@
 <button id="create">Start a new world</button>
 </details>
 <footer><a href="../">Sound lab</a> · <a href="./licenses.txt">Dictionary credits and licenses</a><p id="offline"></p></footer></dialog></div>
-</main><script type="module" src="./game.mjs?v=5"></script></body></html>
+</main><script type="module" src="./game.mjs?v=6"></script></body></html>

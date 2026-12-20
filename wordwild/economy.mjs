@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=5'
+import {Game,editType} from './wordsmith.mjs?v=6'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -131,8 +131,11 @@ export function open(d,lex){
   rotate(d,game)
   return game
 }
+export function boardOpen(d){
+  return d.skills.length>1||!!d.active||d.wins+d.losses>0
+}
 export function accept(d,target){
-  if(d.active||BigInt(d.ink)<5n||!d.board.some(q=>q.target===target&&q.left>0))return false
+  if(!boardOpen(d)||d.active||BigInt(d.ink)<5n||!d.board.some(q=>q.target===target&&q.left>0))return false
   d.active=target
   return true
 }

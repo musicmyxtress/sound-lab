@@ -1,11 +1,44 @@
-import {open as openGame,shop,format,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=5'
-import {panels,deadline} from './panels.mjs?v=5'
-import {playCue,setVolume} from './feedback.mjs?v=5'
-import {Lexicon,starters} from './wordsmith.mjs?v=5'
+import {open as openGame,shop,format,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=6'
+import {panels,deadline} from './panels.mjs?v=6'
+import {playCue,setVolume} from './feedback.mjs?v=6'
+import {Lexicon,starters} from './wordsmith.mjs?v=6'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
 let lex,game,data,worlds={},page=40,life,pending
+// Store acknowledgements independently of world saves.
+const tips=new Set()
+const tipKey='wordwild:tutorials'
+function rememberTip(key){
+  tips.add(key)
+  try{localStorage.setItem(tipKey,JSON.stringify([...tips]))}catch{}
+}
+function loadTips(){
+  try{for(const key of JSON.parse(localStorage.getItem(tipKey)||'[]'))tips.add(key)}catch{}
+  for(const d of Object.values(worlds)){
+    if(d.words.length>1)tips.add('ink')
+    if(BigInt(d.ink)>=BigInt(shop.deletion[1])||boardOpen(d))tips.add('shop')
+    if(d.skills.length>1)tips.add('purchase')
+    if(d.active||d.wins||d.losses)tips.add('quests')
+  }
+}
+function explain(key,title,body,focus,announcement=''){
+  const dialog=$('tutorial')
+  say('tipTitle',title)
+  say('tipText',body)
+  dialog.onclose=()=>{
+    rememberTip(key)
+    focus.focus()
+    if(announcement)say('status',announcement)
+  }
+  dialog.showModal()
+}
+$('questBoard').ontoggle=()=>{
+  if(!$('questBoard').open||$('questBoard').hidden||tips.has('quests'))return
+  explain('quests','How quests work',
+    'Choose a word you can’t reach yet. For example, to reach LAME from CAKE, enter LAKE, then LAME. Every discovery uses a move, even before you accept. Win and your ink doubles. Run out of moves and you lose all your ink. Quests are optional.',
+    $('questTitle'))
+}
 function persist(){
   try{
     localStorage.setItem(prefix+data.id,JSON.stringify(data))
@@ -23,6 +56,7 @@ function start(){
 }
 function openWorld(d){
   data=d
+  $('questBoard').open=false
   game=openGame(d,lex)
   life=lifetime(Object.values(worlds))
   $('search').value=$('guess').value=''
@@ -63,6 +97,7 @@ function render(){
   $('rules').hidden=data.skills.length>1
   say('rules','Replace one letter in any word you own.')
   say('learned','Your abilities: '+data.skills.map(id=>shop[id][0]).join(', ')+'.')
+  $('questBoard').hidden=!boardOpen(data)
   panels(data,life,{request,purchase})
   say('bag','Inventory ('+n+')')
   const badges=[...game.collections.values()].filter(a=>a.length>=3).length
@@ -140,7 +175,20 @@ $('entry').onsubmit=e=>{
   if(data.q&&(solved||introduce)){
     msg+=(solved?'Next field challenge. ':'Optional field challenge for five extra ink. ')+$('clue').textContent
   }
-  say('status',msg)
+  const affordable=BigInt(data.ink)>=BigInt(shop.deletion[1])
+  if(!tips.has('ink')){
+    const bonus=gain-w.length
+    const explanation=w.toUpperCase()+' earned '+w.length+' ink, one per letter.'+
+      (bonus?' You also earned '+bonus+' bonus ink.':'')+
+      ' Spend ink in the Ability shop to unlock new ways to make words.'+
+      (affordable?' You can already afford Deletion.':'')
+    if(affordable)rememberTip('shop')
+    explain('ink','Your first ink',explanation,$('guess'),msg)
+  }else if(affordable&&!tips.has('shop')&&!boardOpen(data)){
+    explain('shop','You can afford an ability',
+      'You have '+format(data.ink)+' ink. Open the Ability shop below the word field to buy Deletion for '+shop.deletion[1]+' ink, or save for another ability. Your first purchase opens the quest board.',
+      $('guess'),msg)
+  }else say('status',msg)
 }
 function request(q){
   pending=q
@@ -157,13 +205,24 @@ $('confirmQuest').onclose=()=>{
   say('status','Quest accepted. '+deadline(pending)+'. '+format(data.ink)+' ink at risk.')
 }
 function purchase(id){
+  const first=data.skills.length===1
   const count=game.available.size
   if(!buy(data,game,id))return
   life=lifetime(Object.values(worlds))
   render()
   if(audioOn())playCue(true,false,true)
-  $('guess').focus()
-  say('status',shop[id][0]+' unlocked! '+(game.available.size-count)+' new combinations. '+format(data.ink)+' ink left.')
+  const msg=shop[id][0]+' unlocked! '+(game.available.size-count)+' new combinations. '+format(data.ink)+' ink left.'
+  if(first&&!tips.has('purchase')){
+    const example={deletion:'FLAT becomes FAT.',addition:'LAME becomes BLAME.',
+      extraction:'HEART contains ART.',anagram:'HORSE becomes SHORE.',
+      compound:'FIRE and FLY make FIREFLY.',embedding:'LIGHT fits inside DELIGHT.'}
+    explain('purchase',shop[id][0]+' unlocked!',shop[id][2]+' For example, '+example[id]+
+      ' The quest board is now open above the shop.',
+      $('guess'),msg)
+  }else{
+    $('guess').focus()
+    say('status',msg)
+  }
 }
 $('hint').onclick=()=>{
   const q=data.q
@@ -201,6 +260,7 @@ async function init(){
     }
     active=worlds[localStorage.getItem('wordwild:active')]
   }catch{}
+  loadTips()
   active??=Object.values(worlds).at(-1)
   if(active)openWorld(active);else start()
   $('loading').hidden=true

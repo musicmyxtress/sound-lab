@@ -37,3 +37,4 @@ summary{padding:.85rem 0 .4rem}
 #create,footer{margin-top:1rem}
 footer{padding-top:1.25rem}
 @media(max-width:430px){svg{width:110px;opacity:.38}.play{padding:1rem}.row{gap:.4rem}button{padding:.6rem}}
+#sounds{margin:.4rem 0}#sounds[aria-pressed=true]{background:#dcebdc;border:2px solid #175545}#sounds[aria-pressed=true]::before{content:"✓ "}

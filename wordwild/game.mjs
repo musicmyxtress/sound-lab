@@ -1,3 +1,4 @@
+import {playCue} from './feedback.mjs'
 import {Lexicon,Game,starters} from './wordsmith.mjs'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
@@ -54,7 +55,8 @@ function render(){
   const n=data.words.length
   say('lastLabel',n===1?'Starting word':'Latest discovery')
   say('last',data.words.at(-1))
-  say('stats',n+(n===1?' word':' words')+' · '+game.available.size+' possible moves · '+data.solved+' solved')
+  say('stats',n+(n===1?' word':' words')+' · '+game.available.size+(game.available.size===1?' undiscovered combination':' undiscovered combinations'))
+  say('tally','Field challenges solved in this world: '+data.solved)
   say('rules',n<6?'Add, remove or replace one letter in any word you own. Anagrams unlock at 6 words.':
     n<12?'Change one letter, add or remove one, or rearrange a word. Crafting unlocks at 12 words.':
     'Change, add or remove a letter, rearrange a word, or join two words you own.')
@@ -71,15 +73,28 @@ function render(){
   inventory()
   persist()
 }
+const sounds=$('sounds')
+try{sounds.setAttribute('aria-pressed',String(localStorage.getItem('wordwild:sounds')!=='off'))}catch{}
+const audioOn=()=>sounds.getAttribute('aria-pressed')==='true'
+sounds.onclick=()=>{
+  sounds.setAttribute('aria-pressed',String(!audioOn()))
+  if(audioOn())playCue(true)
+  try{localStorage.setItem('wordwild:sounds',audioOn()?'on':'off')}catch{}
+}
+function rejectMove(reason){
+  if(audioOn())playCue(false)
+  say('status',reason)
+}
 $('entry').onsubmit=e=>{
   e.preventDefault()
   const w=$('guess').value.trim().toLowerCase()
-  $('guess').focus()
   $('guess').value=''
-  if(!/^[a-z]{2,}$/.test(w)){say('status','Enter at least two letters, without spaces.');return}
+  if(document.activeElement!==$('guess'))$('guess').focus()
+  if(!/^[a-z]{2,}$/.test(w)){rejectMove('Enter at least two letters, without spaces.');return}
   const solved=data.q&&game.matches(w,data.q)
   const result=game.play(w)
-  if(result.error){say('status',result.error);return}
+  if(result.error){rejectMove(result.error);return}
+  if(audioOn())playCue(true)
   data.words.push(w)
   const move=result.moves.at(-1)
   let msg=w+' by '+move.type+' from '+move.from+'. '

@@ -1,21 +1,30 @@
-import {open as openGame,shop,format,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=6'
-import {panels,deadline} from './panels.mjs?v=6'
-import {playCue,setVolume} from './feedback.mjs?v=6'
-import {Lexicon,starters} from './wordsmith.mjs?v=6'
+import {open as openGame,shop,format,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=7'
+import {panels,deadline} from './panels.mjs?v=7'
+import {playCue,setVolume} from './feedback.mjs?v=7'
+import {Lexicon,starters} from './wordsmith.mjs?v=7'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
 let lex,game,data,worlds={},page=40,life,pending
-// Store acknowledgements independently of world saves.
+// Guided worlds keep a private checklist. Ordinary worlds share browser preferences.
 const tips=new Set()
 const tipKey='wordwild:tutorials'
+function seenTip(key){
+  return data.tutorials ? data.tutorials.includes(key) : tips.has(key)
+}
 function rememberTip(key){
+  if(data.tutorials){
+    if(!seenTip(key))data.tutorials.push(key)
+    persist()
+    return
+  }
   tips.add(key)
   try{localStorage.setItem(tipKey,JSON.stringify([...tips]))}catch{}
 }
 function loadTips(){
   try{for(const key of JSON.parse(localStorage.getItem(tipKey)||'[]'))tips.add(key)}catch{}
   for(const d of Object.values(worlds)){
+    if(d.tutorials)continue
     if(d.words.length>1)tips.add('ink')
     if(BigInt(d.ink)>=BigInt(shop.deletion[1])||boardOpen(d))tips.add('shop')
     if(d.skills.length>1)tips.add('purchase')
@@ -27,16 +36,26 @@ function explain(key,title,body,focus,announcement=''){
   say('tipTitle',title)
   say('tipText',body)
   dialog.onclose=()=>{
-    rememberTip(key)
+    if(key)rememberTip(key)
     focus.focus()
     if(announcement)say('status',announcement)
   }
   dialog.showModal()
 }
+const questLesson='Choose a word you can’t reach yet. For example, to reach LAME from CAKE, enter LAKE, then LAME. Every discovery uses a move, even before you accept. Win and your ink doubles. Run out of moves and you lose all your ink. Quests are optional.'
+const reviews=[
+  'Change one letter in a word you own. For example, CAKE becomes LAKE. Enter LAKE to earn four ink, one per letter. Every new word stays available. Field challenges earn five extra ink.',
+  'Open the Ability shop below the entry field. Deletion costs 30 ink. You can buy it when you have enough, or save for a different ability. Purchases last for this world.',
+  'After buying an ability, use it on any word you own. With Deletion, FLAT becomes FAT. Enter FAT in the same field you normally use. Your first purchase opens the quest board.',
+  questLesson+' You need at least five ink to accept. You can take one quest at a time. The shop closes until it ends.'
+]
+Array.from($('lessons').children).forEach((button,i)=>{
+  button.onclick=()=>explain(null,button.textContent,reviews[i],button)
+})
 $('questBoard').ontoggle=()=>{
-  if(!$('questBoard').open||$('questBoard').hidden||tips.has('quests'))return
+  if(!$('questBoard').open||$('questBoard').hidden||seenTip('quests'))return
   explain('quests','How quests work',
-    'Choose a word you can’t reach yet. For example, to reach LAME from CAKE, enter LAKE, then LAME. Every discovery uses a move, even before you accept. Win and your ink doubles. Run out of moves and you lose all your ink. Quests are optional.',
+    questLesson,
     $('questTitle'))
 }
 function persist(){
@@ -46,17 +65,18 @@ function persist(){
     if($('save').textContent)say('save','')
   }catch{say('save','Storage unavailable or full. This session may be lost when you close the page.')}
   $('world').replaceChildren(...Object.values(worlds).map((d,i)=>new Option(
-    (i+1)+'. '+d.words[0]+' · '+d.words.length+(d.words.length===1?' word':' words'),d.id,false,d===data)))
+    (i+1)+'. '+d.words[0]+' · '+d.words.length+(d.words.length===1?' word':' words')+(d.tutorials?' · tutorials':''),d.id,false,d===data)))
 }
-function start(){
+function start(guided=false){
   const choices=starters.filter(s=>s!==data?.words[0])
   const d={id:'w'+Date.now(),words:[choices[Math.floor(Math.random()*choices.length)]],solved:0}
+  if(guided)d.tutorials=[]
   worlds[d.id]=d
   openWorld(d)
 }
 function openWorld(d){
   data=d
-  $('questBoard').open=false
+  for(const section of document.querySelectorAll('#game > details'))section.open=false
   game=openGame(d,lex)
   life=lifetime(Object.values(worlds))
   $('search').value=$('guess').value=''
@@ -176,7 +196,7 @@ $('entry').onsubmit=e=>{
     msg+=(solved?'Next field challenge. ':'Optional field challenge for five extra ink. ')+$('clue').textContent
   }
   const affordable=BigInt(data.ink)>=BigInt(shop.deletion[1])
-  if(!tips.has('ink')){
+  if(!seenTip('ink')){
     const bonus=gain-w.length
     const explanation=w.toUpperCase()+' earned '+w.length+' ink, one per letter.'+
       (bonus?' You also earned '+bonus+' bonus ink.':'')+
@@ -184,7 +204,7 @@ $('entry').onsubmit=e=>{
       (affordable?' You can already afford Deletion.':'')
     if(affordable)rememberTip('shop')
     explain('ink','Your first ink',explanation,$('guess'),msg)
-  }else if(affordable&&!tips.has('shop')&&!boardOpen(data)){
+  }else if(affordable&&!seenTip('shop')&&!boardOpen(data)){
     explain('shop','You can afford an ability',
       'You have '+format(data.ink)+' ink. Open the Ability shop below the word field to buy Deletion for '+shop.deletion[1]+' ink, or save for another ability. Your first purchase opens the quest board.',
       $('guess'),msg)
@@ -212,7 +232,7 @@ function purchase(id){
   render()
   if(audioOn())playCue(true,false,true)
   const msg=shop[id][0]+' unlocked! '+(game.available.size-count)+' new combinations. '+format(data.ink)+' ink left.'
-  if(first&&!tips.has('purchase')){
+  if(first&&!seenTip('purchase')){
     const example={deletion:'FLAT becomes FAT.',addition:'LAME becomes BLAME.',
       extraction:'HEART contains ART.',anagram:'HORSE becomes SHORE.',
       compound:'FIRE and FLY make FIREFLY.',embedding:'LIGHT fits inside DELIGHT.'}
@@ -242,6 +262,7 @@ function returnToWorld(){
   $('guess').focus()
   say('status','Play from '+data.words.at(-1)+'. Field challenge. '+$('clue').textContent)
 }
+$('guided').onclick=()=>{start(true);returnToWorld()}
 $('create').onclick=()=>{start();returnToWorld()}
 $('resume').onclick=()=>{openWorld(worlds[$('world').value]);returnToWorld()}
 async function init(){

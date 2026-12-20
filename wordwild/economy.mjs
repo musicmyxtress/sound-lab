@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=9'
+import {Game,editType} from './wordsmith.mjs?v=10'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],

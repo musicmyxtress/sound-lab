@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#133f36">
 <title>Wordwild · Sound lab</title>
-<link rel="stylesheet" href="./style.css?v=9">
+<link rel="stylesheet" href="./style.css?v=10">
 </head><body><main>
 <header><h1>Wordwild</h1><button id="menu" aria-haspopup="dialog" disabled>Game menu</button></header>
 <div id="loading" role="status">Opening the dictionary…</div>
@@ -50,6 +50,11 @@
 <label for="search">Filter your words</label>
 <input type="search" id="search" autocomplete="off">
 <p id="results"></p><ul id="list"></ul><button id="more">Show more</button></details>
+<dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteDetails">
+<h2 id="deleteTitle">Delete selected world?</h2>
+<p id="deleteDetails"></p>
+<form method="dialog" class="row"><button autofocus value="cancel">Cancel</button><button value="delete">Delete permanently</button></form>
+</dialog>
 <dialog id="options" aria-labelledby="menuHeading">
 <header><h2 id="menuHeading">Game menu</h2><button id="back" autofocus>Back to play</button></header>
 <details><summary>Replay tutorials</summary>
@@ -82,10 +87,12 @@
 
 <p>Worlds save automatically in this browser.</p><label for="world">Saved worlds</label>
 <div class="row"><select id="world"></select><button id="resume">Open</button></div>
+<button id="removeWorld">Delete selected world</button>
+<p role="status" id="worldStatus"></p>
 <p>Starting a world keeps your existing saves and lifetime progress.</p>
 <button id="create">Start a new world</button>
 <button id="guided" style="margin-top:.75rem">Start a new world with tutorials</button>
 <p>Tutorials appear as you play, starting with your first discovery.</p>
 </details>
 <footer><a href="../">Sound lab</a> · <a href="./licenses.txt">Dictionary credits and licenses</a><p id="offline"></p></footer></dialog></div>
-</main><script type="module" src="./game.mjs?v=9"></script></body></html>
+</main><script type="module" src="./game.mjs?v=10"></script></body></html>

@@ -1,10 +1,18 @@
-import {open as openGame,shop,format,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=9'
-import {panels,deadline} from './panels.mjs?v=9'
-import {playCue,setVolume} from './feedback.mjs?v=9'
-import {Lexicon,starters} from './wordsmith.mjs?v=9'
+import {open as openGame,shop,format,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=10'
+import {panels,deadline} from './panels.mjs?v=10'
+import {playCue,setVolume} from './feedback.mjs?v=10'
+import {Lexicon,starters} from './wordsmith.mjs?v=10'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
+const historyKey='wordwild:past-progress'
+let historyTotals=null
+const snapshots=new Map()
+function allTime(){
+  const list=Object.values(worlds)
+  if(historyTotals)list.push(historyTotals)
+  return lifetime(list)
+}
 let lex,game,data,worlds={},page=40,life,pending
 // Guided worlds keep a private checklist. Ordinary worlds share browser preferences.
 const tips=new Set()
@@ -75,26 +83,35 @@ $('questTitle').onclick=()=>{
 }
 function persist(){
   try{
-    localStorage.setItem(prefix+data.id,JSON.stringify(data))
+    const current=JSON.stringify(data)
+    if(snapshots.has(data.id)&&localStorage.getItem(prefix+data.id)!==snapshots.get(data.id)){
+      say('save','This world changed in another tab. Reload to use the latest saves.')
+      return
+    }
+    localStorage.setItem(prefix+data.id,current)
+    snapshots.set(data.id,current)
     localStorage.setItem('wordwild:active',data.id)
     if($('save').textContent)say('save','')
   }catch{say('save','Storage unavailable or full. This session may be lost when you close the page.')}
   $('world').replaceChildren(...Object.values(worlds).map((d,i)=>new Option(
-    (i+1)+'. '+d.words[0]+' · '+d.words.length+(d.words.length===1?' word':' words')+(d.tutorials?' · tutorials':''),d.id,false,d===data)))
+    (i+1)+'. '+d.words[0]+' · '+d.words.length+(d.words.length===1?' word':' words')+(d.tutorials?' · tutorials':'')+(d===data?' · current':''),d.id,false,d===data)))
 }
 function start(guided=false){
   const choices=starters.filter(s=>s!==data?.words[0])
-  const d={id:'w'+Date.now(),words:[choices[Math.floor(Math.random()*choices.length)]],solved:0}
+  let stamp=Date.now()
+  while(worlds['w'+stamp])stamp++
+  const d={id:'w'+stamp,words:[choices[Math.floor(Math.random()*choices.length)]],solved:0}
   if(guided)d.tutorials=[]
   worlds[d.id]=d
   openWorld(d)
 }
 function openWorld(d){
   data=d
+  say('worldStatus','')
   setBoard(false)
   for(const section of document.querySelectorAll('#game > details'))section.open=false
   game=openGame(d,lex)
-  life=lifetime(Object.values(worlds))
+  life=allTime()
   $('search').value=$('guess').value=''
   page=40
   render()
@@ -190,7 +207,7 @@ $('entry').onsubmit=e=>{
   if(result.error){rejectMove(result.error);return}
   const {credited,solved,move,gain,earned,outcome,stake,tags}=result
   const previous=life
-  life=lifetime(Object.values(worlds))
+  life=allTime()
   const global=life.earned.filter(name=>!previous.earned.includes(name)&&!earned.includes(name))
   if(audioOn())playCue(true,credited,false,outcome,earned.length+global.length>0)
   let msg=w+' by '+move.type+' from '+move.from+'. '+gain+' ink. '
@@ -245,7 +262,7 @@ function purchase(id){
   const first=data.skills.length===1
   const count=game.available.size
   if(!buy(data,game,id))return
-  life=lifetime(Object.values(worlds))
+  life=allTime()
   render()
   if(audioOn())playCue(true,false,true)
   const msg=shop[id][0]+' unlocked! '+(game.available.size-count)+' new combinations. '+format(data.ink)+' ink left.'
@@ -282,6 +299,58 @@ function returnToWorld(){
 $('guided').onclick=()=>{start(true);returnToWorld()}
 $('create').onclick=()=>{start();returnToWorld()}
 $('resume').onclick=()=>{openWorld(worlds[$('world').value]);returnToWorld()}
+// Keep cumulative counters and earned achievements, never a deleted world's
+// inventory, board, spendable ink or unfinished streak.
+function archiveProgress(d){
+  const stats=lifetime(historyTotals?[historyTotals,d]:[d])
+  const {words,wins,solved,reversals,alphabet,earned}=stats
+  return {words,wins,solved,reversals,alphabet,earned}
+}
+const deleteDialog=$('deleteDialog')
+$('world').onchange=()=>say('worldStatus','')
+$('removeWorld').onclick=()=>{
+  const select=$('world')
+  const target=worlds[select.value]
+  if(!target)return
+  const label=select.selectedOptions[0].textContent
+  const next=Object.values(worlds).filter(d=>d!==target).at(-1)
+  const after=target!==data?'Your current world stays open.':next?
+    'Your next world will open with '+next.words[0]+' as its starting word.':
+    'This is your last save. A new world will start.'
+  say('deleteDetails',label+'. Latest word: '+target.words.at(-1)+'. '+format(target.ink)+' ink.'+
+    (target.active?' Active quest: '+target.active+'.':'')+' '+after+
+    ' Lifetime achievements stay earned. This cannot be undone.')
+  deleteDialog.returnValue='cancel'
+  deleteDialog.onclose=()=>{
+    if(deleteDialog.returnValue!=='delete')return
+    try{
+      if(!snapshots.has(target.id)||localStorage.getItem(prefix+target.id)!==snapshots.get(target.id)||
+         localStorage.getItem(historyKey)!==(historyTotals?JSON.stringify(historyTotals):null)){
+        say('worldStatus','Saves changed. Reload before deleting a world.')
+        return
+      }
+      const updated=archiveProgress(target)
+      localStorage.setItem(historyKey,JSON.stringify(updated))
+      localStorage.removeItem(prefix+target.id)
+      historyTotals=updated
+    }catch{
+      say('worldStatus','Could not update browser storage. Your world was not deleted.')
+      return
+    }
+    snapshots.delete(target.id)
+    delete worlds[target.id]
+    if(target===data){
+      if(next)openWorld(next)
+      else start()
+    }else{
+      life=allTime()
+      render()
+    }
+    select.focus()
+    say('worldStatus','Deleted '+label+'. Now playing '+data.words[0]+', '+data.words.length+(data.words.length===1?' word.':' words.'))
+  }
+  deleteDialog.showModal()
+}
 async function init(){
   const response=await fetch('./lexicon.bin')
   if(!response.ok)throw Error('Dictionary unavailable')
@@ -291,12 +360,15 @@ async function init(){
   try{
     for(const key of Object.keys(localStorage).sort()){
       if(key.startsWith(prefix)){
-        const d=JSON.parse(localStorage.getItem(key))
+        const raw=localStorage.getItem(key)
+        const d=JSON.parse(raw)
+        snapshots.set(d.id,raw)
         migrate(d,lex)
         worlds[d.id]=d
       }
     }
     active=worlds[localStorage.getItem('wordwild:active')]
+    historyTotals=JSON.parse(localStorage.getItem(historyKey)||'null')
   }catch{}
   loadTips()
   active??=Object.values(worlds).at(-1)

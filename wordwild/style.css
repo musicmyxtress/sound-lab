@@ -67,3 +67,6 @@ h1{font-size:1.85rem}
 #volume{accent-color:#175545}
 #level{min-width:4ch}
 #options footer{margin-top:0}
+#removeWorld{margin-top:.85rem;color:#8c2922;border-color:#a53f35}
+#deleteDialog button[value=delete]{background:#852821;border-color:#852821}
+#deleteDetails{overflow-wrap:anywhere}

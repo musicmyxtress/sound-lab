@@ -1,7 +1,7 @@
-import {open as openGame,shop,format,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=4'
-import {panels,deadline} from './panels.mjs?v=4'
-import {playCue} from './feedback.mjs?v=4'
-import {Lexicon,starters} from './wordsmith.mjs?v=4'
+import {open as openGame,shop,format,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=5'
+import {panels,deadline} from './panels.mjs?v=5'
+import {playCue,setVolume} from './feedback.mjs?v=5'
+import {Lexicon,starters} from './wordsmith.mjs?v=5'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -10,7 +10,7 @@ function persist(){
   try{
     localStorage.setItem(prefix+data.id,JSON.stringify(data))
     localStorage.setItem('wordwild:active',data.id)
-    if(!$('save').textContent)say('save','Saved automatically in this browser. Starting a new world keeps this one.')
+    if($('save').textContent)say('save','')
   }catch{say('save','Storage unavailable or full. This session may be lost when you close the page.')}
   $('world').replaceChildren(...Object.values(worlds).map((d,i)=>new Option(
     (i+1)+'. '+d.words[0]+' · '+d.words.length+(d.words.length===1?' word':' words'),d.id,false,d===data)))
@@ -28,7 +28,7 @@ function openWorld(d){
   $('search').value=$('guess').value=''
   page=40
   render()
-  say('status',data.words.length===1?'Start with '+data.words[0]+'.':'World opened. '+data.words.length+' words. Latest discovery, '+data.words.at(-1)+'.')
+  say('status','')
 }
 function inventory(){
   const filter=$('search').value.toLowerCase().trim()
@@ -60,7 +60,9 @@ function render(){
   say('last',data.words.at(-1))
   say('stats',n+(n===1?' word':' words')+' · '+game.available.size+(game.available.size===1?' undiscovered combination':' undiscovered combinations'))
   say('tally','Challenges completed: '+data.solved)
-  say('rules',data.skills.length===1?'Replace one letter in any word you own.':'Use any word you own. '+data.skills.map(id=>shop[id][0]).join(', ')+'.')
+  $('rules').hidden=data.skills.length>1
+  say('rules','Replace one letter in any word you own.')
+  say('learned','Your abilities: '+data.skills.map(id=>shop[id][0]).join(', ')+'.')
   panels(data,life,{request,purchase})
   say('bag','Inventory ('+n+')')
   const badges=[...game.collections.values()].filter(a=>a.length>=3).length
@@ -75,11 +77,31 @@ function render(){
   inventory()
   persist()
 }
+const options=$('options')
+$('menu').onclick=()=>{options.showModal();options.scrollTop=0}
+$('back').onclick=()=>options.close()
+const volume=$('volume')
+function applyVolume(){
+  const percent=volume.value+'%'
+  volume.setAttribute('aria-valuetext',percent)
+  say('level',percent)
+  setVolume(Number(volume.value)/100)
+}
+try{volume.value=localStorage.getItem('wordwild:volume')||'75'}catch{}
+applyVolume()
+volume.oninput=applyVolume
+volume.onchange=()=>{
+  try{localStorage.setItem('wordwild:volume',volume.value)}catch{}
+  if(audioOn())playCue(true)
+}
+$('preview').onclick=()=>playCue(true)
 const sounds=$('sounds')
 try{sounds.setAttribute('aria-pressed',String(localStorage.getItem('wordwild:sounds')!=='off'))}catch{}
 const audioOn=()=>sounds.getAttribute('aria-pressed')==='true'
+$('preview').disabled=!audioOn()
 sounds.onclick=()=>{
   sounds.setAttribute('aria-pressed',String(!audioOn()))
+  $('preview').disabled=!audioOn()
   if(audioOn())playCue(true)
   try{localStorage.setItem('wordwild:sounds',audioOn()?'on':'off')}catch{}
 }
@@ -112,8 +134,13 @@ $('entry').onsubmit=e=>{
   }
   if(earned.length)msg+='Achievement unlocked! '+earned.join(', ')+'. '
   if(global.length)msg+='Lifetime achievement unlocked! '+global.join(', ')+'. '
+  const introduce=!data.challengeIntro
+  data.challengeIntro=true
   render()
-  say('status',msg+(solved&&data.q?'Next challenge. '+$('clue').textContent:''))
+  if(data.q&&(solved||introduce)){
+    msg+=(solved?'Next field challenge. ':'Optional field challenge for five extra ink. ')+$('clue').textContent
+  }
+  say('status',msg)
 }
 function request(q){
   pending=q
@@ -151,8 +178,13 @@ $('skip').onclick=()=>{
 }
 $('search').oninput=()=>{page=40;inventory()}
 $('more').onclick=()=>{page+=40;inventory()}
-$('create').onclick=()=>{start();$('guess').focus()}
-$('resume').onclick=()=>{openWorld(worlds[$('world').value]);$('guess').focus()}
+function returnToWorld(){
+  options.close()
+  $('guess').focus()
+  say('status','Play from '+data.words.at(-1)+'. Field challenge. '+$('clue').textContent)
+}
+$('create').onclick=()=>{start();returnToWorld()}
+$('resume').onclick=()=>{openWorld(worlds[$('world').value]);returnToWorld()}
 async function init(){
   const response=await fetch('./lexicon.bin')
   if(!response.ok)throw Error('Dictionary unavailable')
@@ -173,6 +205,7 @@ async function init(){
   if(active)openWorld(active);else start()
   $('loading').hidden=true
   $('game').hidden=false
+  $('menu').disabled=false
   if('serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready)
       .then(()=>say('offline','Ready for offline play.')).catch(()=>say('offline','Offline installation unavailable.'))

@@ -51,3 +51,19 @@ dialog{width:min(92%,26rem);border:none;border-radius:1rem;background:#f5f3e9;co
 dialog::backdrop{background:#0c281db0}
 dialog button:last-child,#wares button:enabled{background:#175545;color:white}
 dialog .row{flex-wrap:wrap}
+header{padding:.65rem 0;flex-wrap:wrap}
+h1{font-size:1.85rem}
+.play{padding:1rem 1.15rem}
+#last{font-size:clamp(2rem,8vw,3rem);margin:.1rem 0}
+.quest{margin:.75rem 0;padding:.9rem 1rem}
+.quest .row{flex-wrap:wrap}
+#tally{font-size:.9rem}
+#entry{margin-top:.8rem}
+#status:not(:empty){margin-top:.9rem}
+#options{padding:0 1rem 1rem;width:min(95%,36rem);max-height:88dvh;color:#163d34}
+#options header{position:sticky;top:0;background:#f5f3e9;border-bottom:1px solid #bccabb;z-index:1}
+#options label{display:block;margin-top:.65rem}
+#worlds{margin:0}
+#volume{accent-color:#175545}
+#level{min-width:4ch}
+#options footer{margin-top:0}

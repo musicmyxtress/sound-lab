@@ -2,7 +2,7 @@ import {describe} from "./clues.mjs?v=23"
 import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=23'
 import {panels,deadline} from './panels.mjs?v=23'
 import {playCue,setVolume} from './feedback.mjs?v=16'
-import {Lexicon,starters} from './wordsmith.mjs?v=23'
+import {Lexicon,starters,spellingCategories} from './wordsmith.mjs?v=23'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -21,13 +21,13 @@ const tipKey='wordwild:tutorials'
 function seenTip(key){
   return data.tutorials ? data.tutorials.includes(key) : tips.has(key)
 }
-function rememberTip(key){
+function rememberTip(...keys){
   if(data.tutorials){
-    if(!seenTip(key))data.tutorials.push(key)
+    for(const key of keys)if(!seenTip(key))data.tutorials.push(key)
     persist()
     return
   }
-  tips.add(key)
+  for(const key of keys)tips.add(key)
   try{localStorage.setItem(tipKey,JSON.stringify([...tips]))}catch{}
 }
 function loadTips(){
@@ -69,11 +69,12 @@ function explain(key,title,body,focus,announcement=''){
   say('tipTitle',title)
   say('tipText',body)
   dialog.onclose=()=>{
-    if(key)rememberTip(key)
+    if(key)rememberTip(...(Array.isArray(key)?key:[key]))
     focus.focus()
     if(announcement)say('status',announcement)
   }
   dialog.showModal()
+  dialog.scrollTop=0
 }
 const questLesson='Choose a word you can’t reach yet. For example, to reach LAME from CAKE, enter LAKE, then LAME. Every discovery uses a move, even before you accept. Win and your ink doubles. Run out of moves and you lose all your ink. Quests are optional.'
 const reviews=[
@@ -85,6 +86,27 @@ const reviews=[
 Array.from($('lessons').children).forEach((button,i)=>{
   button.onclick=()=>explain(null,button.textContent,reviews[i],button)
 })
+const spellingLessons={
+  alphabetical:'Letters stay in alphabetical order, as in blot. Repeats are allowed, as in bee.',
+  'reverse alphabetical':'Letters go backward through the alphabet, as in wrong. Repeats are allowed, as in spoon.',
+  circular:'The first and last letters match. Kick starts and ends with K.',
+  'double letter':'The same letter appears twice in a row, like the two O’s in food.',
+  'silent letter':'A letter is written but not pronounced, like the B in debt.',
+  palindrome:'The word reads the same backward and forward, like level.',
+  reversible:'Reading the word backward gives a different word. Drawer becomes reward.',
+  'perfect pairs':'Every letter appears exactly twice. In noon, both N and O appear twice. The matching letters can be apart.',
+  'alphabet run':'Three consecutive letters of the alphabet appear side by side in order. Study starts with S, T, U.',
+  'triple vowel':'Three vowels appear in a row. Quiet contains U, I, E. The game counts A, E, I, O and U as vowels.',
+  'double-ended':'Dropping either end leaves a word of at least three letters. Drop the first letter of charm to get harm, or the last to get char.'
+}
+const lessonTitle=c=>c[0].toUpperCase()+c.slice(1)
+const spellingKey=c=>'spelling:'+c
+for(const c of [...spellingCategories].sort()){
+  const button=document.createElement('button')
+  button.textContent=lessonTitle(c)
+  button.onclick=()=>explain(null,button.textContent,spellingLessons[c],button)
+  $('spellingLessons').append(button)
+}
 function setBoard(expanded){
   $('questContent').hidden=!expanded
   $('questTitle').setAttribute('aria-expanded',String(expanded))
@@ -290,9 +312,14 @@ $('entry').onsubmit=e=>{
   if(data.q&&(solved||introduce)){
     msg+=(solved?'Next field challenge. ':'Optional field challenge for '+format(lengthCount(data,data.q.length)+1)+' bonus ink. ')+$('clue').textContent
   }
-  showAwards(earned,global,$('guess'),()=>finishDiscovery(w,gain,msg))
+  showAwards(earned,global,$('guess'),()=>finishDiscovery(w,gain,msg,tags))
 }
-function finishDiscovery(w,gain,msg){
+function finishDiscovery(w,gain,msg,tags){
+  const fresh=tags.filter(c=>spellingCategories.includes(c)&&!seenTip(spellingKey(c)))
+  const keys=fresh.map(spellingKey)
+  const notes=fresh.map(c=>lessonTitle(c)+'. '+spellingLessons[c])
+  let title='Spelling categories for '+w
+
   const affordable=BigInt(data.ink)>=BigInt(shop.deletion[1])
   if(!seenTip('ink')){
     const bonus=gain-w.length
@@ -300,12 +327,17 @@ function finishDiscovery(w,gain,msg){
       (bonus?' You also earned '+bonus+' bonus ink.':'')+
       ' Spend ink in the Ability shop to unlock new ways to make words.'+
       (affordable?' You can already afford Deletion.':'')
-    if(affordable)rememberTip('shop')
-    explain('ink','Your first ink',explanation,$('guess'),msg)
+    keys.push('ink')
+    if(affordable)keys.push('shop')
+    title='Your first ink'
+    notes.unshift(explanation)
   }else if(affordable&&!seenTip('shop')&&!boardOpen(data)){
-    explain('shop','You can afford an ability',
-      'You have '+format(data.ink)+' ink. Open the Ability shop below the word field to buy Deletion for '+shop.deletion[1]+' ink, or save for another ability. Your first purchase opens the quest board.',
-      $('guess'),msg)
+    keys.push('shop')
+    title='You can afford an ability'
+    notes.unshift('You have '+format(data.ink)+' ink. Open the Ability shop below the word field to buy Deletion for '+shop.deletion[1]+' ink, or save for another ability. Your first purchase opens the quest board.')
+  }
+  if(notes.length){
+    explain(keys,title,notes.join('\n\n'),$('guess'),msg)
   }else say('status',msg)
 }
 function request(q){

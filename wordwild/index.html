@@ -35,7 +35,7 @@
 </dialog>
 <dialog id="tutorial" aria-labelledby="tipTitle" aria-describedby="tipText">
 <h2 id="tipTitle"></h2>
-<p id="tipText"></p>
+<p id="tipText" style="white-space:pre-line"></p>
 <form method="dialog"><button autofocus>OK</button></form>
 </dialog>
 <div id="questBoard" hidden>
@@ -75,7 +75,10 @@
 <button>Ability shop</button>
 <button>Using a new ability</button>
 <button>How quests work</button>
-</div></details>
+</div>
+<details><summary>Spelling categories</summary>
+<div id="spellingLessons" style="display:grid;gap:.5rem"></div>
+</details></details>
 <details><summary>Sound settings</summary>
 <button type="button" id="sounds" aria-pressed="true">Move sounds</button>
 <label for="volume">Game volume</label>
@@ -119,5 +122,5 @@
 <p>Tutorials appear as you play, starting with your first discovery.</p>
 </details>
 <footer><a href="../">Sound lab</a> · <a href="./licenses.txt">Dictionary credits and licenses</a><p id="offline"></p></footer></dialog></div>
-</main><script type="module" src="./game.mjs?v=23"></script></body></html>
+</main><script type="module" src="./game.mjs?v=24"></script></body></html>
 

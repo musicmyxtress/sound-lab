@@ -1,7 +1,7 @@
-import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=16'
-import {panels,deadline} from './panels.mjs?v=16'
+import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=18'
+import {panels,deadline} from './panels.mjs?v=18'
 import {playCue,setVolume} from './feedback.mjs?v=16'
-import {Lexicon,starters} from './wordsmith.mjs?v=16'
+import {Lexicon,starters} from './wordsmith.mjs?v=18'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -216,11 +216,11 @@ function render(){
   $('questBoard').hidden=!boardOpen(data)
   panels(data,life,{request,purchase})
   say('bag','Inventory ('+n+')')
-  const badges=[...game.collections.values()].filter(a=>a.length>=3).length
+  const badges=data.badges.length
   say('counts','Collections ('+badges+' of '+lex.categories.length+' badges)')
   $('groups').replaceChildren(...lex.categories.map(c=>{
     const p=document.createElement('p'), words=game.collections.get(c)||[]
-    p.textContent=c+' · '+words.length+(words.length>=3?' · badge earned':' of 3')+
+    p.textContent=c+' · '+words.length+(data.badges.includes(c)?' · badge earned':' of 3')+
       (words.length?' — '+words.slice(-6).reverse().join(', '):'')
     return p
   }))
@@ -281,7 +281,7 @@ $('entry').onsubmit=e=>{
   if(data.active)msg+=deadline(data.board.find(q=>q.target===data.active))+'. '
   for(const c of tags){
     const count=game.collections.get(c).length
-    if(count<=3)msg+=c+(count===3?' badge earned! ':', '+count+' of 3. ')
+    if(!data.badges.includes(c)||result.badges.includes(c))msg+=c+(count===3?' badge earned! ':', '+count+' of 3. ')
   }
   const introduce=!data.challengeIntro
   data.challengeIntro=true

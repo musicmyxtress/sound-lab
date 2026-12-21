@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=16'
+import {Game,editType} from './wordsmith.mjs?v=18'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -31,8 +31,15 @@ for(const [stat,name,description] of [
   ['minimal','Minimalist','Collect 100 words with substitution alone.']
 ])goals.push({stat,name,description,target:1})
 
-function countBadges(game){
-  return [...game.collections.values()].filter(a=>a.length>=3).length
+// Reconstruct earned badges once using the collections in pre-cleanup saves.
+function originalBadges(lex,words){
+  const counts=new Map()
+  for(const w of new Set(words)){
+    for(const tags of [lex.tags,lex.removedTags]){
+      for(const c of tags?.get(w)||[])counts.set(c,(counts.get(c)||0)+1)
+    }
+  }
+  return [...counts.keys()].filter(c=>counts.get(c)>=3)
 }
 function record(d,w,owned){
   d.longest=Math.max(d.longest,w.length)
@@ -43,6 +50,7 @@ function record(d,w,owned){
 export function migrate(d,lex){
   // Earlier saves only recorded the overall total. Preserve it for achievements.
   d.solvedByLength??={}
+  d.badges??=originalBadges(lex,d.words)
   if(d.skills)return
   const legacy=d.words.length>1
   d.skills=legacy?['substitution','addition','deletion']:['substitution']
@@ -52,7 +60,7 @@ export function migrate(d,lex){
     alphabet:'',reversals:0,longest:0})
   const seen=new Set()
   for(const w of d.words){record(d,w,seen);seen.add(w)}
-  const badges=legacy?countBadges(new Game(lex,d.words)):0
+  const badges=legacy?d.badges.length:0
   // Preserve the original credit for pre-shop saves.
   d.ink=String(d.words.slice(1).reduce((n,w)=>n+w.length,0)+5*d.solved+15*badges)
   if(d.q?.type==='mutation')d.q.type=editType(d.q.from,d.q.answer)
@@ -140,7 +148,8 @@ export function open(d,lex){
     const carry=d.q?.hints||0
     d.q=game.challenge()
     if(d.q&&carry)d.q.hints=Math.min(carry,d.q.length-1-(d.q.initial?1:0))
-  }else if(!d.q.tag&&!d.q.initial){
+  }else if(d.q.tag?!lex.tags.get(d.q.answer)?.includes(d.q.tag):!d.q.initial){
+    delete d.q.tag
     Object.assign(d.q,game.clueFor(d.q.answer))
     if(d.q.initial&&d.q.hints&&!d.q.revealed)d.q.hints=Math.min(d.q.hints,d.q.length-2)
   }
@@ -193,7 +202,8 @@ export function discover(d,game,w){
     d.solvedByLength[w.length]=bonus
   }
   if(solved||!d.q)d.q=game.challenge(d.q)
-  const badges=result.tags.filter(c=>game.collections.get(c).length===3)
+  const badges=result.tags.filter(c=>game.collections.get(c).length===3&&!d.badges.includes(c))
+  d.badges.push(...badges)
   const gain=w.length+bonus+15*badges.length
   d.ink=String(BigInt(d.ink)+BigInt(gain))
   const earned=award(d)
@@ -218,7 +228,7 @@ export function discover(d,game,w){
   }
   earned.push(...award(d))
   rotate(d,game)
-  return {credited,solved,move,gain,bonus,earned,outcome,stake,tags:result.tags}
+  return {credited,solved,move,gain,bonus,earned,outcome,stake,badges,tags:result.tags}
 }
 
 export const skipPrice=d=>BigInt(d.skips??0)+1n

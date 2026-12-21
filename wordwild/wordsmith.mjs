@@ -15,12 +15,35 @@ function* inside(w){
 }
 // Spelling dictionaries include abbreviated forms such as ll, ft and bk.
 const shortWords=new Set('ab ad ah am an as at aw ax be bi by do eh em en er ex fa go ha he hi ho id if in is it la lo ma me mi mm mo mu my no nu of oh oi om on or ow ox pa pi re sh so ta ti to uh um up us we xi ya ye yo'.split(' '))
+// The dictionary includes indirect associations and rare senses. Keep these
+// playable, but exclude them from the specified collections and clues.
+const exclusions={
+  "animal": "animal beast beef biddy biped bloodsucker bot broody buckskin bycatch cackler charger chrysalis cows creature critter deathwatch defoliator dobbin dun entire ephemeral feeder female fetus firebird giant grubby human humankind humans instar mademoiselle male mankind marabout milker molter mount mouser neanderthal pacer pet placental pollinator prancer pumpkinseed purebred quadruped queen rasher reeve remount stablemate stayer stray young",
+  "bird": "biddy bird broody cackler firebird marabout reeve",
+  "fish": "beluga coney dolphin duckbill fingerling fish grubby hind mademoiselle pumpkinseed rasher",
+  "building": "apiary architecture building carport dollhouse feedlot firetrap fleabag fleapit grill lunchroom resort rink stalls",
+  "plant": "absinthe aquatic arbor bedder blackjack blinks bloomer calypso catgut chardonnay chatterbox cheat chess clocks diatom embryo everlasting flamboyant glad goldfields honeypot livelong medic mescal naiad neophyte ornamental pasturage pinwheel plant poke popcorn sallow samba sang simple snowball strangler thrift trumpets tuna waxwork weld zinfandel",
+  "tree": "arbor blackjack flamboyant sallow samba tree",
+  "clothing": "accessory bola clothing denim furnishing grizzle ironing laundry mending pinstripe pontifical reversible sackcloth scanty strapless threads topknot trappings turtle unmentionable washables wearable weeds wrapper",
+  "musical instrument": "diapason pipework",
+  "fruit": "achene acorn amaranth beechnut buckeye carob chickpea cling cob conker cottonseed delicious drupe flaxseed freestone fruit garbanzo goober linseed nut okra peanut rapeseed rye seed seedpod soy soybean walnut windfall",
+  "sport": "bathe doubles ducking floating jumping plunge singles sport trolling",
+  "food": "afters ail aliment biotin birdseed bitter bootleg breakfast brunch chyme clambake collation coloring colostrum comestible commissariat concoction cookout cud dainty diet dietary dinner drinkable eatable eats edible ensilage feed fixings folate food forage generic goody grist grub hay herbal inositol intoxicant kibble kosher lacing larder lunch luncheon marge meal mix mulligan multivitamin niacin nosh nourishment nutrient nutriment pabulum perishable philter pigswill porcupines potable potion potluck premix provender provisions ramekin ration refection refreshment repast retinol riboflavin rotgut roughage saute silage sling slop slops sour starches stinger stodge supper sustenance sweetening swill swizzle teatime thiamine tidbit tocopherol treat tuck varietal vegetarianism viand viands victual victuals vintage vitamin",
+  "tool": "bender heckle sawmill smoother tool",
+  "vehicle": "amphibian cockleshell dinky doodlebug eggbeater electric kamikaze limber missile nautilus shipwreck technical turbofan turbojet vehicle",
+  "furniture": "fitment furniture lower platen settle upper",
+  "color": "blackness bleach blondness blueness brownness color complementary complexion grayness hoariness inkiness mottle orangeness paleness pallidness pallor pinkness ruddiness sallowness tint wanness whiteness yellowness"
+}
 export class Lexicon {
   constructor({words,groups}) {
     this.words=new Set(words.split(' ').filter(w=>w.length>2||shortWords.has(w)))
     this.categories=Object.keys(groups).sort()
     this.tags=new Map()
-    for(const c of this.categories) for(const w of groups[c].split(' ')) push(this.tags,w,c)
+    this.removedTags=new Map()
+    for(const c of this.categories){
+      const excluded=new Set(exclusions[c]?.split(' '))
+      for(const w of groups[c].split(' '))push(excluded.has(w)?this.removedTags:this.tags,w,c)
+    }
     this.grams=new Map()
     this.pairs=new Map()
     for(const w of this.words) {

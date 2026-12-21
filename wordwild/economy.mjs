@@ -1,4 +1,4 @@
-import {Game,editType,addedCategories} from './wordsmith.mjs?v=23'
+import {Game,editType,addedCategories} from './wordsmith.mjs?v=25'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -50,7 +50,20 @@ function record(d,w,owned){
   const reverse=[...w].reverse().join('')
   if(w!==reverse&&owned.has(reverse))d.reversals++
 }
+// Keep credit for earlier discoveries without offering retired spellings as moves.
+const discoveryCount=d=>d.words.length+(d.retiredCount||0)
 export function migrate(d,lex){
+  initialize(d,lex)
+  const playable=d.words.filter(w=>lex.words.has(w))
+  if(playable.length&&playable.length!==d.words.length){
+    d.retiredCount=discoveryCount(d)-playable.length
+    d.words=playable
+  }
+  // An obsolete quest cannot be won. Release it without settling the stake.
+  if(d.active&&!lex.words.has(d.active))d.active=null
+  d.board=d.board.filter(q=>lex.words.has(q.target))
+}
+function initialize(d,lex){
   // Earlier saves only recorded the overall total. Preserve it for achievements.
   d.solvedByLength??={}
   d.badges??=originalBadges(lex,d.words)
@@ -71,12 +84,12 @@ export function migrate(d,lex){
 }
 export function percentage(goal,stats,earned){
   if(earned.includes(goal.name))return 100
-  const n=goal.stat==='words'?stats.words.length:goal.stat==='letters'?stats.alphabet.length:stats[goal.stat]
+  const n=goal.stat==='words'?discoveryCount(stats):goal.stat==='letters'?stats.alphabet.length:stats[goal.stat]
   return Math.min(100,Math.floor(100*Number(n||0)/goal.target))
 }
 export function award(d){
   if(d.losses&&BigInt(d.ink)>=1000n)d.recovery=true
-  if(d.words.length>=100&&d.skills.length===1)d.minimal=true
+  if(discoveryCount(d)>=100&&d.skills.length===1)d.minimal=true
   const names=[]
   for(const g of goals)if(!d.earned.includes(g.name)&&percentage(g,d,d.earned)===100){
     names.push(g.name)
@@ -88,7 +101,7 @@ export function award(d){
 export function lifetime(worlds){
   const stats={words:{length:0},wins:0,solved:0,reversals:0,alphabet:'',earned:[]}
   for(const d of worlds){
-    stats.words.length+=d.words.length
+    stats.words.length+=discoveryCount(d)
     for(const k of ['wins','solved','reversals'])stats[k]+=d[k]
     stats.alphabet=[...new Set(stats.alphabet+d.alphabet)].join('')
     for(const {stat} of goals)if(!['words','letters','wins','solved','reversals'].includes(stat))
@@ -163,7 +176,9 @@ export function open(d,lex){
     const carry=d.q?.hints||0
     d.q=game.challenge()
     if(d.q&&carry)d.q.hints=Math.min(carry,d.q.length-1-(d.q.initial||d.q.last?1:0))
-  }else if(d.q.tag?!lex.tags.get(d.q.answer)?.includes(d.q.tag):!(d.q.initial||d.q.last||d.q.form||d.q.part)){
+  }else if((d.q.form&&!lex.spellingFor(d.q.answer).includes(d.q.form))||
+    (d.q.tag?!lex.tags.get(d.q.answer)?.includes(d.q.tag):!(d.q.initial||d.q.last||d.q.form||d.q.part))){
+    delete d.q.form
     delete d.q.tag
     d.q.initial=d.q.answer[0]
     if(d.q.initial&&d.q.hints&&!d.q.revealed)d.q.hints=Math.min(d.q.hints,d.q.length-2)

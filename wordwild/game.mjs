@@ -1,8 +1,8 @@
 import {describe} from "./clues.mjs?v=23"
-import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=23'
-import {panels,deadline} from './panels.mjs?v=23'
+import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=25'
+import {panels,deadline} from './panels.mjs?v=25'
 import {playCue,setVolume} from './feedback.mjs?v=16'
-import {Lexicon,starters,spellingCategories} from './wordsmith.mjs?v=23'
+import {Lexicon,starters,spellingCategories} from './wordsmith.mjs?v=25'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'

@@ -16,6 +16,25 @@ function* inside(w){
 }
 // Spelling dictionaries include abbreviated forms such as ll, ft and bk.
 const shortWords=new Set('ab ad ah am an as at aw ax be bi by do eh em en er ex fa go ha he hi ho id if in is it la lo ma me mi mm mo mu my no nu of oh oi om on or ow ox pa pi re sh so ta ti to uh um up us we xi ya ye yo'.split(' '))
+// Reviewed against ESDB abbreviation and Roman numeral labels, plus
+// shorthand in this word list. Keep words with ordinary uses like cat and mix.
+const shorthand=new Set(`abbr abbrev abbrevs acct adj adv advt aka amt ans approx arr asap assn assoc asst attn
+atty aux avdp ave avg bbl bdrm biog biol bldg blvd bpm bps bxs cal capt cert certs chem
+chg chge chm cir cit coll colloq com comm conj cont contd corp corr cpd cpl cps ctn ctr
+cwt dbl dded dding dds deg dept diam dict diff dist div doz dpi dpt eccl ecol econ eds
+educ elem elev emf enc encl ency equiv esp est etc excl exp ext fem flt fol foll fps freq
+ftp ftpers ftping ftps furn fut fwd fwy gen geog geom gov govt hdqrs hgt hgwy hist hosp
+hrs hwy ibid illus imper imperf inc incl incs ind inf inst instr int interj intrans ioctl
+isl ital jct jun kph lat lbw liq ltd masc mdse meas mfg mfr mfrs mgr misc mks mos mpg mph
+mtg mtge mun natl neg neut nos obj obs opp org orig pct phys pkg pkt pkwy poss ppm ppr
+pref pres prob pron prov pvt qts qty ques quot rcpt recd reg rel resp riv rpm rps rte sch
+sci secy sen seq shpt soc specif sqq ssh std subj supp suppl supt syn tbs tbsp tel terr
+tnpk transl treas tsp tty ttys twp uhf ult univ usu val var vars vhf viz vlf vol vols wkly
+wpm xor xref xrefs yrs
+clii clix clvi clvii clxi clxii clxiv clxix clxvi clxvii iii lii lix lvi lvii lxi lxii
+lxiv lxix lxvi lxvii vii viii xci xcii xciv xcix xcvi xcvii xii xiii xiv xix xvi xvii
+xviii xxi xxii xxiii xxiv xxix xxv xxvi xxvii xxviii xxx xxxi xxxii xxxiii xxxiv xxxix
+xxxv xxxvi xxxvii xxxviii`.split(/\s+/))
 // The dictionary includes indirect associations and rare senses. Keep these
 // playable, but exclude them from the specified collections and clues.
 const exclusions={
@@ -59,7 +78,7 @@ export class Lexicon {
     return [...(this.tags.get(w)||[]),...this.spellingFor(w)]
   }
   constructor({words,groups}) {
-    this.words=new Set(words.split(' ').filter(w=>w.length>2||shortWords.has(w)))
+    this.words=new Set(words.split(' ').filter(w=>w.length>2?!shorthand.has(w):shortWords.has(w)))
     this.categories=Object.keys(groups).sort()
     this.forms=new Map()
     this.tags=new Map()
@@ -113,7 +132,7 @@ export class Game {
   constructor(lex,list,skills=[]){
     this.skills=new Set(skills)
     this.lex=lex
-    this.owned=new Set(list)
+    this.owned=new Set(list.filter(w=>lex.words.has(w)))
     this.available=new Map()
     this.collections=new Map()
     for(const w of this.owned)this.expand(w)

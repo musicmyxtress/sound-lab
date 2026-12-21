@@ -1,7 +1,8 @@
-import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=18'
-import {panels,deadline} from './panels.mjs?v=18'
+import {describe} from "./clues.mjs?v=19"
+import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=19'
+import {panels,deadline} from './panels.mjs?v=19'
 import {playCue,setVolume} from './feedback.mjs?v=16'
-import {Lexicon,starters} from './wordsmith.mjs?v=18'
+import {Lexicon,starters} from './wordsmith.mjs?v=19'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -193,12 +194,12 @@ function challenge(){
   $('skip').setAttribute('aria-disabled',String(!q||low))
   say('skip','New challenge, '+format(cost)+' ink'+(low?' (not enough ink)':''))
   if(!q){say('clue','No challenge available yet. Discover more words or unlock an ability.');say('hintText','');say('hint','Hint');return}
-  const detail=q.tag?'in the '+q.tag+' collection':'starting with '+q.initial.toUpperCase()
+  const detail=describe(q)
   say('clue','From '+q.from+', find a '+q.length+'-letter word '+detail+'.')
   const n=shownLetters(q)
   const price=hintPrice(data)
   const insufficient=BigInt(data.ink)<price
-  say('hintText',q.revealed?'Answer: '+q.answer+'.':q.hints?'The answer starts with '+[...q.answer.slice(0,n)].join(', ')+'.':'')
+  say('hintText',q.revealed?'Answer: '+q.answer+'.':q.hints?'The answer starts with '+[...q.answer.slice(0,n-(q.last?1:0))].join(', ')+'.':'')
   const label=n===q.length-1?'Reveal answer':'Hint'
   say('hint',q.revealed?'Answer revealed':label+', '+format(price)+' ink'+(insufficient?' (not enough ink)':''))
   $('hint').setAttribute('aria-disabled',String(!!q.revealed||insufficient))
@@ -460,3 +461,4 @@ async function init(){
   }
 }
 init().catch(err=>{console.error(err);say('loading','Could not open the game. Reconnect and reload in a current browser.')})
+

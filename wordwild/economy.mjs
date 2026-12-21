@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=18'
+import {Game,editType} from './wordsmith.mjs?v=19'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -147,10 +147,10 @@ export function open(d,lex){
   if(!d.q||!lex.words.has(d.q.from)||!game.matches(d.q.answer,d.q)){
     const carry=d.q?.hints||0
     d.q=game.challenge()
-    if(d.q&&carry)d.q.hints=Math.min(carry,d.q.length-1-(d.q.initial?1:0))
-  }else if(d.q.tag?!lex.tags.get(d.q.answer)?.includes(d.q.tag):!d.q.initial){
+    if(d.q&&carry)d.q.hints=Math.min(carry,d.q.length-1-(d.q.initial||d.q.last?1:0))
+  }else if(d.q.tag?!lex.tags.get(d.q.answer)?.includes(d.q.tag):!(d.q.initial||d.q.last||d.q.form||d.q.part)){
     delete d.q.tag
-    Object.assign(d.q,game.clueFor(d.q.answer))
+    d.q.initial=d.q.answer[0]
     if(d.q.initial&&d.q.hints&&!d.q.revealed)d.q.hints=Math.min(d.q.hints,d.q.length-2)
   }
   rotate(d,game)
@@ -245,7 +245,7 @@ export function skipChallenge(d,game){
 }
 
 export const hintPrice=d=>BigInt(d.hintsUsed??0)+1n
-export const shownLetters=q=>(q.hints||0)+(q.initial?1:0)
+export const shownLetters=q=>(q.hints||0)+(q.initial||q.last?1:0)
 export function takeHint(d){
   const q=d.q
   if(!q||q.revealed)return {error:'No further hints available.'}
@@ -257,3 +257,4 @@ export function takeHint(d){
   d.hintsUsed=String(cost)
   return {cost}
 }
+

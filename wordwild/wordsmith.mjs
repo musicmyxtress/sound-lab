@@ -1,3 +1,4 @@
+import {kinds,clueFor} from './clues.mjs?v=19'
 // Pure game logic. The available map contains legal next moves, never guesses.
 const key = w => [...w].sort().join('')
 const push = (map,k,v) => {
@@ -126,10 +127,6 @@ export class Game {
     this.skills.add(type)
     for(const w of this.owned)this.addMoves(w,type)
   }
-  clueFor(w){
-    const tag=this.lex.tags.get(w)?.find(c=>c!==w)
-    return tag?{tag}:{initial:w[0]}
-  }
   matchingMove(w,q){
     if(!q||w.length<3||w!==q.answer||w.length!==q.length)return
     return this.available.get(w)?.find(m=>m.from===q.from||
@@ -137,19 +134,30 @@ export class Game {
   }
   matches(w,q){return !!this.matchingMove(w,q)}
   challenge(previous,requireDifferent=false){
+    // Pick the clue family before scoring targets. A word with many
+    // categories or senses shouldn't tilt the odds toward that family.
+    const pool=[...kinds]
+    while(pool.length){
+      const [kind]=pool.splice(Math.floor(Math.random()*pool.length),1)
+      const q=this.chooseTarget(kind,previous,requireDifferent)
+      if(q)return q
+    }
+  }
+  chooseTarget(kind,previous,requireDifferent){
     let best=-Infinity,choice
     for(const [w,moves] of this.available){
       if(w.length<3)continue
-      const clue=this.clueFor(w)
+      const clue=clueFor(this.lex,w,kind)
+      if(!clue)continue
       for(const move of moves){
         const sources=move.type==='compound'?move.from.split(' + '):[move.from]
         for(const from of sources){
           if(!this.lex.words.has(from))continue
           const repeated=previous?.from===from&&previous.length===w.length&&
-            previous.tag===clue.tag&&previous.initial===clue.initial
+            Object.keys(clue).every(k=>previous[k]===clue[k])
           if(requireDifferent&&(repeated||w===previous?.answer))continue
           const score=(repeated?-20:0)+(previous?.answer===w?-20:0)+
-            Math.random()*5+(clue.tag?3:0)+(edits.includes(move.type)?0:3)-(w.endsWith('s')?1:0)
+            Math.random()*5+(edits.includes(move.type)?0:3)-(w.endsWith('s')?1:0)
           if(score>best){
             best=score
             choice={answer:w,from,length:w.length,...clue}
@@ -160,3 +168,4 @@ export class Game {
     return choice
   }
 }
+

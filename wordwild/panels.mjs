@@ -1,4 +1,4 @@
-import {shop,goals,percentage,canBuy,format} from './economy.mjs?v=18'
+import {shop,goals,percentage,canBuy,format} from './economy.mjs?v=19'
 const $=id=>document.getElementById(id)
 function node(tag,text){
   const el=document.createElement(tag)
@@ -68,3 +68,4 @@ export function panels(d,life,handlers){
     }))
   }
 }
+

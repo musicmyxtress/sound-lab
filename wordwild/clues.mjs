@@ -35,6 +35,7 @@ export function characteristics(w){
   if(/(.)\1/.test(w))result.push('double letter')
   if(w[0]===w.at(-1))result.push('circular')
   if([...w].every((c,i)=>!i||w[i-1]<=c))result.push('alphabetical')
+  if([...w].every((c,i)=>!i||w[i-1]>=c))result.push('reverse alphabetical')
   return result
 }
 const pick=list=>list[Math.floor(Math.random()*list.length)]
@@ -58,6 +59,7 @@ export function describe(q){
   if(q.tag)return 'in the '+q.tag+' collection'
   if(q.part)return 'that can be used as '+(/^[aeiou]/.test(q.part)?'an ':'a ')+q.part
   return {
+    'reverse alphabetical':'with its letters in reverse alphabetical order',
     alphabetical:'with its letters in alphabetical order',
     circular:'that starts and ends with the same letter',
     'double letter':'with a double letter',

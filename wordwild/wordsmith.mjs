@@ -1,4 +1,4 @@
-import {kinds,clueFor,characteristics} from './clues.mjs?v=19'
+import {kinds,clueFor,characteristics} from './clues.mjs?v=22'
 // Pure game logic. The available map contains legal next moves, never guesses.
 const key = w => [...w].sort().join('')
 const push = (map,k,v) => {
@@ -35,7 +35,7 @@ const exclusions={
   "furniture": "fitment furniture lower platen settle upper",
   "color": "blackness bleach blondness blueness brownness color complementary complexion grayness hoariness inkiness mottle orangeness paleness pallidness pallor pinkness ruddiness sallowness tint wanness whiteness yellowness"
 }
-export const spellingCategories=['alphabetical','circular','double letter','silent letter']
+export const spellingCategories=['alphabetical','circular','double letter','reverse alphabetical','silent letter']
 // Curated everyday senses supplement the dictionary's original collections.
 const extraGroups={
   "metal": "aluminum barium beryllium bismuth brass bronze cadmium calcium cesium chrome chromium cobalt copper gold iron iridium lead lithium magnesium manganese mercury molybdenum nickel palladium pewter platinum plutonium potassium radium rhodium silver sodium solder steel tin titanium tungsten uranium vanadium zinc zirconium",

@@ -1,8 +1,8 @@
 import {describe} from "./clues.mjs?v=19"
-import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=19'
-import {panels,deadline} from './panels.mjs?v=19'
+import {open as openGame,shop,goals,format,lengthCount,skipPrice,skipChallenge,hintPrice,shownLetters,takeHint,boardOpen,accept,buy,discover,lifetime,migrate} from './economy.mjs?v=20'
+import {panels,deadline} from './panels.mjs?v=20'
 import {playCue,setVolume} from './feedback.mjs?v=16'
-import {Lexicon,starters} from './wordsmith.mjs?v=19'
+import {Lexicon,starters} from './wordsmith.mjs?v=20'
 const $=id=>document.getElementById(id)
 const say=(id,msg)=>{$(id).textContent=msg}
 const prefix='wordwild:v1:'
@@ -180,7 +180,7 @@ function inventory(){
       content.append(group)
     }
     const item=document.createElement('li')
-    item.textContent=[w,...lex.tags.get(w)||[]].join(', ')
+    item.textContent=[w,...lex.collectionTags(w)].join(', ')
     group.append(item)
   }
   $('list').replaceChildren(content)

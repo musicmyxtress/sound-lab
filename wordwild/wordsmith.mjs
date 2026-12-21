@@ -1,4 +1,4 @@
-import {kinds,clueFor} from './clues.mjs?v=19'
+import {kinds,clueFor,characteristics} from './clues.mjs?v=19'
 // Pure game logic. The available map contains legal next moves, never guesses.
 const key = w => [...w].sort().join('')
 const push = (map,k,v) => {
@@ -35,7 +35,12 @@ const exclusions={
   "furniture": "fitment furniture lower platen settle upper",
   "color": "blackness bleach blondness blueness brownness color complementary complexion grayness hoariness inkiness mottle orangeness paleness pallidness pallor pinkness ruddiness sallowness tint wanness whiteness yellowness"
 }
+export const spellingCategories=['alphabetical','circular','double letter','silent letter']
 export class Lexicon {
+  // Keep spelling separate when picking a clue, but count all matches for badges.
+  collectionTags(w){
+    return [...(this.tags.get(w)||[]),...characteristics(w)]
+  }
   constructor({words,groups}) {
     this.words=new Set(words.split(' ').filter(w=>w.length>2||shortWords.has(w)))
     this.categories=Object.keys(groups).sort()
@@ -45,6 +50,8 @@ export class Lexicon {
       const excluded=new Set(exclusions[c]?.split(' '))
       for(const w of groups[c].split(' '))push(excluded.has(w)?this.removedTags:this.tags,w,c)
     }
+    this.categories.push(...spellingCategories)
+    this.categories.sort()
     this.grams=new Map()
     this.pairs=new Map()
     for(const w of this.words) {
@@ -92,7 +99,7 @@ export class Game {
   }
   expand(w){
     for(const type of this.skills)this.addMoves(w,type)
-    for(const tag of this.lex.tags.get(w)||[])push(this.collections,tag,w)
+    for(const tag of this.lex.collectionTags(w))push(this.collections,tag,w)
   }
   addMoves(w,type){
     const offer=(target,from)=>{
@@ -121,7 +128,7 @@ export class Game {
     this.available.delete(w)
     this.owned.add(w)
     this.expand(w)
-    return {moves,tags:this.lex.tags.get(w)||[]}
+    return {moves,tags:this.lex.collectionTags(w)}
   }
   learn(type){
     this.skills.add(type)

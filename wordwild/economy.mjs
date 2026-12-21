@@ -1,4 +1,4 @@
-import {Game,editType} from './wordsmith.mjs?v=19'
+import {Game,editType,spellingCategories} from './wordsmith.mjs?v=20'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -135,9 +135,21 @@ export function rotate(d,game){
   }
   d.board=d.board.filter(Boolean)
 }
+const badgeInk=15
+function grantBadges(d,game,categories){
+  const earned=categories.filter(c=>game.collections.get(c)?.length>=3&&!d.badges.includes(c))
+  d.badges.push(...earned)
+  return earned
+}
 export function open(d,lex){
   migrate(d,lex)
   const game=new Game(lex,d.words,d.skills)
+  // Credit words collected before spelling badges were introduced, once per world.
+  const retroactive=grantBadges(d,game,spellingCategories)
+  if(retroactive.length){
+    d.ink=String(BigInt(d.ink)+BigInt(badgeInk*retroactive.length))
+    award(d)
+  }
   // Convert saved clues without billing for old hints or hiding revealed letters.
   if(d.q?.type){
     const q=d.q
@@ -202,9 +214,8 @@ export function discover(d,game,w){
     d.solvedByLength[w.length]=bonus
   }
   if(solved||!d.q)d.q=game.challenge(d.q)
-  const badges=result.tags.filter(c=>game.collections.get(c).length===3&&!d.badges.includes(c))
-  d.badges.push(...badges)
-  const gain=w.length+bonus+15*badges.length
+  const badges=grantBadges(d,game,result.tags)
+  const gain=w.length+bonus+badgeInk*badges.length
   d.ink=String(BigInt(d.ink)+BigInt(gain))
   const earned=award(d)
   let outcome=''

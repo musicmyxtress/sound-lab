@@ -351,11 +351,12 @@ $('hint').onclick=()=>{
   say('status','Spent '+format(result.cost)+' ink. '+format(data.ink)+' left. '+feedback)
 }
 $('skip').onclick=()=>{
+  const skippedAnswer=data.q?.answer
   const result=skipChallenge(data,game)
   if(result.error){say('status',result.error);return}
   life=allTime()
   render()
-  say('status','Spent '+format(result.cost)+' ink. '+format(data.ink)+' left. '+$('clue').textContent)
+  say('status','The skipped word was '+skippedAnswer+'. Spent '+format(result.cost)+' ink. '+format(data.ink)+' left. '+$('clue').textContent)
 }
 $('search').oninput=()=>{page=40;inventory()}
 $('more').onclick=()=>{page+=40;inventory()}

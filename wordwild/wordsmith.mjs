@@ -36,6 +36,16 @@ const exclusions={
   "color": "blackness bleach blondness blueness brownness color complementary complexion grayness hoariness inkiness mottle orangeness paleness pallidness pallor pinkness ruddiness sallowness tint wanness whiteness yellowness"
 }
 export const spellingCategories=['alphabetical','circular','double letter','silent letter']
+// Curated everyday senses supplement the dictionary's original collections.
+const extraGroups={
+  "metal": "aluminum barium beryllium bismuth brass bronze cadmium calcium cesium chrome chromium cobalt copper gold iron iridium lead lithium magnesium manganese mercury molybdenum nickel palladium pewter platinum plutonium potassium radium rhodium silver sodium solder steel tin titanium tungsten uranium vanadium zinc zirconium",
+  "machine": "blender boiler bulldozer calculator camera chainsaw clock combine compressor computer conveyor crane crusher dishwasher drill dryer dynamo elevator engine escalator excavator fan forklift freezer generator grinder harvester heater jackhammer lathe locomotive loom microwave mill mixer motor mower photocopier press printer projector pump refrigerator robot scanner snowblower tractor treadmill turbine typewriter washer winch",
+  "fabric": "brocade burlap calico canvas cashmere chiffon chintz corduroy cotton damask denim felt flannel fleece gauze gingham jersey lace linen mesh muslin nylon organza polyester rayon satin silk spandex taffeta terrycloth tulle tweed twill velvet velveteen wool",
+  "intangible": "admiration affection ambition anger anxiety awe beauty belief bravery calm chaos charity compassion confidence courage creativity curiosity despair dignity doubt dread duty empathy envy faith fear forgiveness freedom generosity grace gratitude grief guilt happiness hate hatred honesty honor hope humility idea imagination innocence inspiration intelligence jealousy joy justice kindness knowledge liberty loneliness love loyalty luck mercy nostalgia patience peace pride regret relief respect sadness shame sorrow sympathy trust truth wisdom wonder worry",
+  "weather": "blizzard breeze chill cloud clouds cloudburst cyclone dew downpour drizzle drought flurry fog frost gale gust hail hailstorm haze heatwave humidity hurricane ice lightning mist monsoon rain rainbow rainfall rainstorm shower sleet snow snowfall snowstorm squall storm sunshine thunder thunderstorm tornado typhoon wind whirlwind",
+  "natural feature": "arch atoll bank basin bay beach bluff bog boulder brook butte canyon cape cave cavern channel cliff coast cove crater creek delta desert dune estuary falls fjord forest geyser glacier gorge gulf hill hollow inlet island isle lagoon lake ledge marsh meadow mesa moor mountain oasis ocean peak peninsula plain plateau pond prairie ravine reef ridge river rock sea shore spring strait stream summit swamp valley volcano waterfall wetland woods"
+}
+export const addedCategories=[...spellingCategories,...Object.keys(extraGroups)]
 export class Lexicon {
   // Keep spelling separate when picking a clue, but count all matches for badges.
   collectionTags(w){
@@ -50,7 +60,10 @@ export class Lexicon {
       const excluded=new Set(exclusions[c]?.split(' '))
       for(const w of groups[c].split(' '))push(excluded.has(w)?this.removedTags:this.tags,w,c)
     }
-    this.categories.push(...spellingCategories)
+    for(const [c,list] of Object.entries(extraGroups)){
+      for(const w of list.split(' '))if(this.words.has(w))push(this.tags,w,c)
+    }
+    this.categories.push(...addedCategories)
     this.categories.sort()
     this.grams=new Map()
     this.pairs=new Map()

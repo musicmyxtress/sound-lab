@@ -1,4 +1,4 @@
-import {Game,editType,spellingCategories} from './wordsmith.mjs?v=20'
+import {Game,editType,addedCategories} from './wordsmith.mjs?v=21'
 
 export const shop={
   substitution:['Substitution',0,'Replace one letter.'],
@@ -36,7 +36,10 @@ function originalBadges(lex,words){
   const counts=new Map()
   for(const w of new Set(words)){
     for(const tags of [lex.tags,lex.removedTags]){
-      for(const c of tags?.get(w)||[])counts.set(c,(counts.get(c)||0)+1)
+      for(const c of tags?.get(w)||[]){
+        // Later additions receive their ink when this world opens.
+        if(!addedCategories.includes(c))counts.set(c,(counts.get(c)||0)+1)
+      }
     }
   }
   return [...counts.keys()].filter(c=>counts.get(c)>=3)
@@ -144,8 +147,8 @@ function grantBadges(d,game,categories){
 export function open(d,lex){
   migrate(d,lex)
   const game=new Game(lex,d.words,d.skills)
-  // Credit words collected before spelling badges were introduced, once per world.
-  const retroactive=grantBadges(d,game,spellingCategories)
+  // Credit words collected before new categories were introduced, once per world.
+  const retroactive=grantBadges(d,game,addedCategories)
   if(retroactive.length){
     d.ink=String(BigInt(d.ink)+BigInt(badgeInk*retroactive.length))
     award(d)

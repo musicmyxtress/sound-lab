@@ -1,4 +1,4 @@
-import {shop,goals,percentage,canBuy,format} from './economy.mjs?v=22'
+import {shop,goals,percentage,canBuy,format} from './economy.mjs?v=23'
 const $=id=>document.getElementById(id)
 function node(tag,text){
   const el=document.createElement(tag)

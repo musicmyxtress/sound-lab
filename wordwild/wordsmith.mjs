@@ -1,4 +1,4 @@
-import {kinds,clueFor,characteristics} from './clues.mjs?v=22'
+import {kinds,clueFor,characteristics} from './clues.mjs?v=23'
 // Pure game logic. The available map contains legal next moves, never guesses.
 const key = w => [...w].sort().join('')
 const push = (map,k,v) => {
@@ -35,7 +35,10 @@ const exclusions={
   "furniture": "fitment furniture lower platen settle upper",
   "color": "blackness bleach blondness blueness brownness color complementary complexion grayness hoariness inkiness mottle orangeness paleness pallidness pallor pinkness ruddiness sallowness tint wanness whiteness yellowness"
 }
-export const spellingCategories=['alphabetical','circular','double letter','reverse alphabetical','silent letter']
+export const spellingCategories=[
+  'alphabetical','circular','double letter','reverse alphabetical','silent letter',
+  'palindrome','reversible','perfect pairs','alphabet run','triple vowel','double-ended'
+]
 // Curated everyday senses supplement the dictionary's original collections.
 const extraGroups={
   "metal": "aluminum barium beryllium bismuth brass bronze cadmium calcium cesium chrome chromium cobalt copper gold iron iridium lead lithium magnesium manganese mercury molybdenum nickel palladium pewter platinum plutonium potassium radium rhodium silver sodium solder steel tin titanium tungsten uranium vanadium zinc zirconium",
@@ -48,12 +51,17 @@ const extraGroups={
 export const addedCategories=[...spellingCategories,...Object.keys(extraGroups)]
 export class Lexicon {
   // Keep spelling separate when picking a clue, but count all matches for badges.
+  spellingFor(w){
+    if(!this.forms.has(w))this.forms.set(w,characteristics(w,this.words))
+    return this.forms.get(w)
+  }
   collectionTags(w){
-    return [...(this.tags.get(w)||[]),...characteristics(w)]
+    return [...(this.tags.get(w)||[]),...this.spellingFor(w)]
   }
   constructor({words,groups}) {
     this.words=new Set(words.split(' ').filter(w=>w.length>2||shortWords.has(w)))
     this.categories=Object.keys(groups).sort()
+    this.forms=new Map()
     this.tags=new Map()
     this.removedTags=new Map()
     for(const c of this.categories){

@@ -533,7 +533,7 @@ function loadTips(){
   try{for(const key of JSON.parse(localStorage.getItem(tipKey)||'[]'))tips.add(key)}catch{}
   for(const d of Object.values(worlds)){
     if(d.tutorials)continue
-    if(d.words.length>1)tips.add('ink')
+    if(d.words.length>1){tips.add('ink');tips.add('substitution')}
     if(BigInt(d.ink)>=BigInt(shop.deletion[1])||boardOpen(d))tips.add('shop')
     if(d.skills.length>1)tips.add('purchase')
     if(d.active||d.wins||d.losses)tips.add('quests')
@@ -577,7 +577,7 @@ function explain(key,title,body,focus,announcement=''){
 }
 const questLesson='Choose a word you can’t reach yet. For example, to reach LAME from CAKE, enter LAKE, then LAME. After acceptance each discovery uses a move. Win the listed multiplier or lose your balance. Run out of moves and you lose all your ink. Quests are optional.'
 const reviews=[
-  'Change one letter in a word you own. For example, CAKE becomes LAKE. Enter LAKE to earn four ink, one per letter. Every new word stays available. Each word length earns its own challenge bonuses. Your first four-letter answer earns 1 extra ink, your second earns 2, and your first five-letter answer still earns 1.',
+  'Substitution lets you change one letter in a word you own. For example, CAKE becomes LAKE. Activate a collected word for its definition. Every new word stays available. Each word length earns its own challenge bonuses. Your first four-letter answer earns 1 extra ink, your second earns 2, and your first five-letter answer still earns 1.',
   'Open the Ability shop below the entry field. End deletion costs '+format(shop.deletion[1])+' ink. You can buy it when you have enough, or save for a different ability. Purchases last for this world.',
   'After buying an ability, use it on any word you own. With End deletion, CART becomes CAR. Enter CAR in the same field you normally use.',
   questLesson+' You need at least five ink to accept. You can take one quest at a time. The shop closes until it ends.'
@@ -676,6 +676,70 @@ sortWords.onchange=()=>{
   inventory()
 }
 $('inventory').ontoggle=inventory
+// Fetch only the alphabetical group needed. No player words leave the browser.
+const glossary=new Map()
+const builtIn={
+  yea:'Yes. A vote in favor of something.',
+  hook:'A curved piece used to hang, catch, or hold something.',
+  book:'A set of pages bound together, or a written work. To reserve something.',
+  cook:'To prepare food using heat, or someone who prepares food.',
+  look:'To direct your attention or gaze toward something.',
+  took:'Past tense of take. To have picked up or carried something away.'
+}
+async function meaning(w){
+  if(Object.hasOwn(builtIn,w))return builtIn[w]
+  const part=(w.charCodeAt(0)-97)%5
+  if(!glossary.has(part)){
+    const controller=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),10000)
+    try{
+      const response=await fetch('./gloss1-'+part+'.json',{signal:controller.signal})
+      if(!response.ok)throw Error('Unavailable')
+      const {entries}=await response.json()
+      const compressed=Uint8Array.from(atob(entries),c=>c.charCodeAt(0))
+      let bytes
+      if(typeof gunzipSync==='function')bytes=gunzipSync(compressed)
+      else bytes=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+      glossary.set(part,JSON.parse(new TextDecoder().decode(bytes)))
+    }finally{clearTimeout(timeout)}
+  }
+  const dict=glossary.get(part)
+  return Object.hasOwn(dict,w)?dict[w]:null
+}
+let lookupId=0
+async function define(w,origin){
+  const dialog=$('definition'),id=++lookupId
+  say('term',w)
+  const link=$('further')
+  link.hidden=true
+  say('meaning','Looking up…')
+  dialog.onclose=()=>{lookupId++;if(origin.isConnected)origin.focus()}
+  dialog.showModal()
+  dialog.scrollTop=0
+  let text,failure
+  try{text=await meaning(w)}catch{failure='Definitions could not load. Try again when connected.'}
+  if(id!==lookupId||!dialog.open)return
+  say('meaning',text||failure||'No entry in the game dictionary.')
+  if(!text){
+    link.href='https://en.wiktionary.org/wiki/'+encodeURIComponent(w)+'#English'
+    link.hidden=false
+  }
+}
+function wordButton(w){
+  const button=node('button',w)
+  button.type='button'
+  button.className='word'
+  button.setAttribute('aria-haspopup','dialog')
+  button.onclick=()=>define(w,button)
+  return button
+}
+$('last').onclick=()=>define(data.words.at(-1),$('last'))
+function intro(){
+  if(data.words.length!==1||seenTip('substitution'))return
+  const w=data.words[0]
+  explain('substitution','Your first word is '+w,'Substitution lets you change one letter in any word you own. For example, book becomes cook. Enter a new word or try the field challenge. Activate the latest word or an inventory word for its definition.',$('guess'))
+}
+
 function inventory(){
   if(!$('inventory').open)return
   const filter=$('search').value.toLowerCase().trim()
@@ -701,7 +765,10 @@ function inventory(){
       content.append(group)
     }
     const item=document.createElement('li')
-    item.textContent=[w,...lex.collectionTags(w)].join(', ')
+    const button=wordButton(w)
+    const tags=lex.collectionTags(w)
+    if(tags.length)button.append(node('span',', '+tags.join(', ')))
+    item.append(button)
     group.append(item)
   }
   $('list').replaceChildren(content)
@@ -721,6 +788,7 @@ function challenge(){
   const price=hintPrice(data)
   const insufficient=BigInt(data.ink)<price
   say('hintText',q.revealed?'Answer: '+q.answer+'.':q.hints?'The answer starts with '+[...q.answer.slice(0,n-(q.last?1:0))].join(', ')+'.':'')
+  if(q.revealed)$('hintText').replaceChildren('Answer ',wordButton(q.answer))
   const label=n===q.length-1?'Reveal answer':'Hint'
   say('hint',q.revealed?'Answer revealed':label+', '+format(price)+' ink'+(insufficient?' (not enough ink)':''))
   $('hint').setAttribute('aria-disabled',String(!!q.revealed||insufficient))
@@ -732,8 +800,6 @@ function render(){
   say('stats',game.available.size+(game.available.size===1?' undiscovered combination':' undiscovered combinations'))
   const count=data.q?lengthCount(data,data.q.length):0
   say('tally',format(data.solved)+' completed overall'+(data.q?' · '+format(count)+' at this length · Next reward: '+format(count+1)+' bonus ink':''))
-  $('rules').hidden=data.skills.length>1
-  say('rules','Replace one letter in any word you own.')
   say('learned','Your abilities: '+data.skills.map(id=>shop[id][0]).join(', ')+'.')
   $('questBoard').hidden=!boardOpen(data)
   progression()
@@ -886,14 +952,15 @@ $('skip').onclick=()=>{
   if(result.error){say('status',result.error);return}
   life=allTime()
   render()
-  say('status','The skipped word was '+skippedAnswer+'. Spent '+format(result.cost)+' ink. '+format(data.ink)+' left. '+$('clue').textContent)
+  $('status').replaceChildren('Skipped ',wordButton(skippedAnswer),'. Spent '+format(result.cost)+' ink. '+format(data.ink)+' left. '+$('clue').textContent)
 }
 $('search').oninput=()=>{page=40;inventory()}
 $('more').onclick=()=>{page+=40;inventory()}
 function returnToWorld(){
   options.close()
+  if(data.words.length===1&&!seenTip('substitution')){intro();return}
   $('guess').focus()
-  say('status','Play from '+data.words.at(-1)+'. Field challenge. '+$('clue').textContent)
+  say('status','Latest word. '+data.words.at(-1)+'. Field challenge. '+$('clue').textContent)
 }
 function newWorld(guided){
   const previous=life
@@ -1078,6 +1145,7 @@ async function init(){
   $('loading').hidden=true
   $('game').hidden=false
   $('menu').disabled=false
+  intro()
 
 }
 init().catch(err=>{console.error(err);say('loading','Could not open the game. Reconnect and reload in a current browser.')})

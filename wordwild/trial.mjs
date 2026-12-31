@@ -926,6 +926,7 @@ function purchase(id){
   const first=data.skills.length===1
   const count=game.available.size
   if(!buy(data,game,id))return
+  $('shopTitle').closest('details').open=false
   life=allTime()
   render()
   if(audioOn())playCue(true,false,true)
